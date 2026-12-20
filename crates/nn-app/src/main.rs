@@ -4343,6 +4343,12 @@ impl State {
         if snapshot.is_empty() {
             return;
         }
+        // Another instance is running: the buffers are its *live* ones, not a
+        // crash's leftovers, and reading them in would both duplicate its work
+        // here and clear its recovery there.
+        if Snapshot::owned_by_another() {
+            return;
+        }
         // A fresh start opens one empty buffer. It is not something the user
         // asked for, so it goes once there is something real to show instead.
         let placeholder = self.tabs.len() == 1
@@ -4401,12 +4407,14 @@ impl State {
             self.tabs.push(tab);
             restored += 1;
         }
-        // Read once. Leaving it would restore the same buffers again on the next
-        // launch, on top of whatever the user has done since.
-        Snapshot::clear();
+        // Read once, and only once something came back: leaving it would restore
+        // the same buffers again on the next launch, on top of whatever the user
+        // has done since -- but clearing it when *nothing* could be read threw
+        // away every entry's copy to recover nothing at all.
         if restored == 0 {
             return;
         }
+        Snapshot::clear();
         if placeholder {
             self.tabs.remove(0);
         }

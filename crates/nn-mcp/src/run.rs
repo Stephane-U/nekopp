@@ -81,7 +81,9 @@ pub fn run(command: &str, arguments: &Value) -> Result<Outcome, String> {
     let out = ops::run(command, &text, &options).map_err(|error| error.to_string())?;
     let wrote = match (path, write(arguments)?) {
         (Some(path), true) => {
-            fs::write(&path, out.as_bytes())
+            // The same save a window makes: one rename, so a client that dies
+            // mid-write does not leave the file short.
+            nn_core::paths::write_atomic(&path, out.as_bytes())
                 .map_err(|error| format!("cannot write {}: {error}", path.display()))?;
             Some(path)
         }

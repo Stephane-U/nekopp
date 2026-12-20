@@ -196,12 +196,190 @@ pub fn write(path: &PathBuf, text: &str) {
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    let _ = std::fs::write(path, text);
+    let _ = write_atomic(path, text.as_bytes());
+}
+
+/// Writes `bytes` to `path` so that a reader sees the old file or the new one,
+/// never half of either.
+///
+/// `std::fs::write` truncates first: a crash, a full disk or a `kill -9` between
+/// the truncate and the last byte leaves the file short, and for a document the
+/// buffer is then the only copy left. This writes a sibling temporary, flushes it
+/// to the disk, gives it the permissions of the file it replaces and renames it
+/// over the target -- one directory entry, so a reader never sees the middle.
+///
+/// Three cases keep the old behaviour on purpose, because a rename would change
+/// something the person who made the file relies on:
+///
+/// - a hard link is written where it is: a rename would give this name a new
+///   inode and leave the other name on the old contents;
+/// - a symlink is followed, so the target is what is replaced and the link stays
+///   a link;
+/// - a path that does not exist yet is created through the temporary like any
+///   other file.
+pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    if has_other_names(path) {
+        return std::fs::write(path, bytes);
+    }
+    // The link is followed here and not in `absolute`, which deliberately keeps
+    // the name the user chose: what gets replaced is the file, and the name that
+    // points at it stays what it was.
+    let target = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let dir = target
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from("."));
+    if let Ok(meta) = std::fs::metadata(&target) {
+        let _ = std::fs::create_dir_all(&dir);
+        let temp = temp_path(&dir, &target);
+        write_and_rename(&temp, &target, bytes, Some(meta.permissions()))?;
+        return Ok(());
+    }
+    let _ = std::fs::create_dir_all(&dir);
+    let temp = temp_path(&dir, &target);
+    write_and_rename(&temp, &target, bytes, None)
+}
+
+/// A sibling name nothing else is using, in the same directory as `target`.
+///
+/// The same directory because a rename can only be atomic within one file system,
+/// and a unique suffix because two saves can be in flight from two windows.
+fn temp_path(dir: &Path, target: &Path) -> PathBuf {
+    static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let name = target
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "document".to_string());
+    let tick = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    dir.join(format!(
+        ".{name}.npp-{}-{tick}.tmp",
+        std::process::id()
+    ))
+}
+
+fn write_and_rename(
+    temp: &Path,
+    target: &Path,
+    bytes: &[u8],
+    permissions: Option<std::fs::Permissions>,
+) -> std::io::Result<()> {
+    let mut file = std::fs::File::create(temp)?;
+    let written = std::io::Write::write_all(&mut file, bytes)
+        .and_then(|()| file.sync_all())
+        .and_then(|()| match &permissions {
+            Some(permissions) => std::fs::set_permissions(temp, permissions.clone()),
+            None => Ok(()),
+        })
+        .and_then(|()| std::fs::rename(temp, target));
+    if written.is_err() {
+        let _ = std::fs::remove_file(temp);
+    }
+    drop(file);
+    written
+}
+
+/// Whether `path` is a file with another name pointing at the same inode.
+fn has_other_names(path: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        std::fs::metadata(path).is_ok_and(|meta| meta.nlink() > 1)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+        false
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A save leaves either the old file or the new one, and no litter.
+    ///
+    /// The write goes to a sibling temporary that is renamed over the target, so
+    /// a reader -- the next launch, another program watching the file -- never
+    /// sees a half-written document. The temporary lives in the same directory
+    /// for the rename to be atomic, and it is gone afterwards.
+    #[test]
+    fn an_atomic_write_replaces_the_file_and_leaves_no_temporary() {
+        let dir = std::env::temp_dir().join(format!("npp-atomic-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("notes.txt");
+        write_atomic(&path, b"one\n").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "one\n");
+        write_atomic(&path, b"two\n").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "two\n");
+        // Nothing beside it: the temporary was renamed, not left behind.
+        let left: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(left, vec!["notes.txt".to_string()]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A save keeps the mode of the file it replaces.
+    ///
+    /// The temporary is created by this process, so without the copy a document
+    /// saved once would come back with the umask's permissions rather than the
+    /// ones the reader gave it -- an executable script would stop being one.
+    #[cfg(unix)]
+    #[test]
+    fn an_atomic_write_keeps_the_permissions_of_the_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("npp-atomic-mode-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("script.sh");
+        std::fs::write(&path, "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        write_atomic(&path, b"#!/bin/sh\necho hi\n").unwrap();
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o755);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A symlink stays a link and the file it names is what is written.
+    #[cfg(unix)]
+    #[test]
+    fn an_atomic_write_follows_a_symlink() {
+        let dir = std::env::temp_dir().join(format!("npp-atomic-link-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let target = dir.join("real.txt");
+        let link = dir.join("short.txt");
+        std::fs::write(&target, "old\n").unwrap();
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        write_atomic(&link, b"new\n").unwrap();
+        assert!(std::fs::symlink_metadata(&link).unwrap().is_symlink(), "the link was replaced");
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "new\n");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A file with two names is written where it is, so both names keep the text.
+    #[cfg(unix)]
+    #[test]
+    fn an_atomic_write_keeps_a_hard_link_together() {
+        use std::os::unix::fs::MetadataExt;
+        let dir = std::env::temp_dir().join(format!("npp-atomic-hard-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let first = dir.join("a.txt");
+        let second = dir.join("b.txt");
+        std::fs::write(&first, "old\n").unwrap();
+        std::fs::hard_link(&first, &second).unwrap();
+        write_atomic(&first, b"new\n").unwrap();
+        assert_eq!(std::fs::read_to_string(&second).unwrap(), "new\n", "the other name");
+        assert_eq!(
+            std::fs::metadata(&first).unwrap().ino(),
+            std::fs::metadata(&second).unwrap().ino(),
+            "the rename broke the link"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn an_absolute_path_is_left_alone() {

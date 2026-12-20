@@ -62,6 +62,22 @@ pub struct Snapshot {
     pub entries: Vec<SnapshotEntry>,
 }
 
+/// Whether the process `pid` is still there.
+///
+/// `/proc` is the only portable-enough answer without a signal that could be
+/// delivered to a stranger: `kill(pid, 0)` says the same thing but needs a
+/// dependency this crate does not carry. A platform without `/proc` answers
+/// `false`, which is the old behaviour -- the snapshot is read as it always was.
+#[cfg(target_os = "linux")]
+fn instance_alive(pid: u32) -> bool {
+    std::path::Path::new(&format!("/proc/{pid}")).exists()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn instance_alive(_pid: u32) -> bool {
+    false
+}
+
 impl Snapshot {
     /// The file the manifest is stored in.
     pub fn path() -> Option<PathBuf> {
@@ -75,6 +91,32 @@ impl Snapshot {
     /// or the session.
     pub fn dir() -> Option<PathBuf> {
         nn_core::paths::config_file("snapshot")
+    }
+
+    /// The file naming the instance the buffers belong to.
+    fn owner_path() -> Option<PathBuf> {
+        Self::dir().map(|dir| dir.join("owner"))
+    }
+
+    /// Whether another running instance owns this recovery directory.
+    ///
+    /// More than one instance is supported and the directory is shared, so an
+    /// instance that started while another was running used to read that
+    /// instance's *live* buffers into itself and then clear them: the first one's
+    /// crash then offered nothing to recover. The pid of the writer is left in
+    /// `owner`, and a pid with no process behind it is exactly what a crash
+    /// leaves, so a stuck entry cannot block recovery for ever.
+    pub fn owned_by_another() -> bool {
+        let Some(owner) = Self::owner_path() else {
+            return false;
+        };
+        let Ok(text) = std::fs::read_to_string(owner) else {
+            return false;
+        };
+        let Ok(pid) = text.trim().parse::<u32>() else {
+            return false;
+        };
+        pid != std::process::id() && instance_alive(pid)
     }
 
     /// Reads the manifest, or an empty one when there is none.
@@ -103,6 +145,17 @@ impl Snapshot {
             return;
         };
         nn_core::paths::write(&path, &self.render());
+        // Whose buffers these are, so another instance leaves them alone -- see
+        // `owned_by_another`.
+        if let Some(owner) = Self::owner_path() {
+            if let Some(dir) = owner.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let _ = nn_core::paths::write_atomic(
+                &owner,
+                format!("{}\n", std::process::id()).as_bytes(),
+            );
+        }
         if let Some(dir) = Self::dir() {
             let keep: Vec<&str> = self.entries.iter().map(|e| e.file.as_str()).collect();
             let _ = Self::prune_in(&dir, &keep);
@@ -232,7 +285,9 @@ impl Snapshot {
     /// temporary directory rather than the user's real one.
     pub fn write_buffer_in(dir: &Path, file: &str, text: &str) -> std::io::Result<()> {
         std::fs::create_dir_all(dir)?;
-        std::fs::write(dir.join(file), text)
+        // A recovery file half written is a document recovered as a fragment: a
+        // partial write still parses as UTF-8 and comes back as a dirty buffer.
+        nn_core::paths::write_atomic(&dir.join(file), text.as_bytes())
     }
 
     /// Reads one buffer file back out of `dir`.
@@ -299,6 +354,21 @@ mod tests {
             column,
             file: file.to_string(),
         }
+    }
+
+    /// A pid with no process behind it is what a crash leaves.
+    ///
+    /// The owner file is read through this check, so an instance that started
+    /// while another was running leaves the first one's live buffers alone
+    /// instead of taking them and clearing them. Recovery after a crash goes on
+    /// as it always did, because the crash's pid is gone.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_pid_is_alive_only_while_its_process_is() {
+        assert!(instance_alive(1), "init is running");
+        assert!(!instance_alive(0), "there is no process zero");
+        assert!(!instance_alive(4_000_000), "nothing runs under that number");
+        assert!(instance_alive(std::process::id()), "this test process");
     }
 
     #[test]

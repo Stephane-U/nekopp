@@ -375,7 +375,11 @@ impl Document {
     pub fn save_as(&mut self, path: impl AsRef<Path>) -> std::io::Result<()> {
         let path = path.as_ref();
         let text = self.text_with_eol(self.eol);
-        std::fs::write(path, self.encoding.encode(&text))?;
+        // One rename, not a truncate and a stream of bytes: a crash mid-save used
+        // to leave the file short with the tab claiming it was clean, and the
+        // buffer was then the only copy. See `paths::write_atomic` for the three
+        // cases that still write in place.
+        crate::paths::write_atomic(path, &self.encoding.encode(&text))?;
         self.path = Some(path.to_path_buf());
         self.stamp = FileStamp::of(path);
         self.disk_conflict = false;
