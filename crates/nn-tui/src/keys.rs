@@ -350,6 +350,47 @@ pub fn unknown_sequence(bytes: &[u8]) -> Option<usize> {
     }
 }
 
+/// Whether `bytes` ends in the beginning of an escape sequence.
+///
+/// A terminal writes a sequence in one piece, but a pipe or a pty does not have
+/// to deliver it in one: a read that stops after `ESC [ 1 ;` leaves the rest of
+/// Shift+Up to the next one, and reading the tail as characters typed `[1;` into
+/// the document. The reader waits a couple of milliseconds when this answers
+/// `true`, which is the same settle a bracketed paste gets.
+///
+/// A lone `Esc` answers `true` as well, because it may be the first byte of a
+/// sequence: that is what makes a wait necessary rather than optional.
+pub fn incomplete_sequence(bytes: &[u8]) -> bool {
+    // The last escape is the one that may still be arriving: everything before
+    // it has already been settled, either as keys or as a sequence.
+    let Some(start) = bytes.iter().rposition(|byte| *byte == 0x1b) else {
+        return false;
+    };
+    let tail = &bytes[start..];
+    match tail {
+        [0x1b] => true,
+        // `ESC [` and `ESC O` introduce the two sequence families a terminal
+        // sends; `ESC OP` and the rest of the SS3 set are three bytes.
+        [0x1b, b'['] => true,
+        [0x1b, b'O'] => true,
+        [0x1b, b'[', rest @ ..] => {
+            // Parameters and intermediates are 0x20 to 0x3f, and the final byte
+            // that ends the sequence is 0x40 to 0x7e. Any final byte means the
+            // sequence has arrived, whether or not this shell has a key for it.
+            for byte in rest {
+                if (0x40..=0x7e).contains(byte) {
+                    return false;
+                }
+                if !(0x20..=0x3f).contains(byte) {
+                    return false;
+                }
+            }
+            true
+        }
+        _ => false,
+    }
+}
+
 /// A function key from its xterm parameters: which one, and which modifier.
 ///
 /// Two spellings reach a terminal. `ESC [ 12 ~` is F2, counting 11 for F1 and
@@ -463,6 +504,31 @@ mod tests {
 
     fn one(bytes: &[u8]) -> (Key, usize) {
         parse(bytes, Erase::CtrlH).expect("a key")
+    }
+
+    /// A sequence cut by a read boundary is waited for, not typed.
+    ///
+    /// The reader used to settle only for a bracketed paste, so a `ESC [ 1 ;`
+    /// that ended a read had its tail read as characters: a burst of Shift+Up
+    /// put `[1;` in the document and then read `2A` as two more keys.
+    #[test]
+    fn a_sequence_that_has_not_finished_arriving_says_so() {
+        use super::incomplete_sequence;
+        assert!(incomplete_sequence(b"\x1b"), "a lone Esc may start one");
+        assert!(incomplete_sequence(b"\x1b["), "the family byte, then nothing");
+        assert!(incomplete_sequence(b"\x1b[1;"), "the boundary case");
+        assert!(incomplete_sequence(b"abc\x1b[1;"), "after keys already read");
+        assert!(incomplete_sequence(b"\x1bO"), "an SS3 sequence is three bytes");
+        // A complete sequence is complete, whether or not the shell wants it.
+        assert!(!incomplete_sequence(b"\x1b[A"));
+        assert!(!incomplete_sequence(b"\x1b[2~"));
+        assert!(!incomplete_sequence(b"\x1b[1;2A"));
+        assert!(!incomplete_sequence(b"\x1bOP"));
+        assert!(!incomplete_sequence(b"\x1b[?25l"));
+        // And bytes that start no sequence at all are not waited for.
+        assert!(!incomplete_sequence(b""));
+        assert!(!incomplete_sequence(b"x"));
+        assert!(!incomplete_sequence(b"abc"));
     }
 
     /// An escape sequence this shell has no key for is skipped whole.

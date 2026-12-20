@@ -7356,6 +7356,19 @@ impl App {
         }
     }
 
+    /// Whether the updater may put its question up now.
+    ///
+    /// One confirm box serves every asker, and each asker keeps its own flag for
+    /// the answer. A box taken from under one of them leaves that flag set, so
+    /// the answer to the next Enter goes to whichever question is still waiting
+    /// rather than to the one on screen -- a forced updater question answered by
+    /// the keystroke meant for a tree-wide replace. The updater is the only asker
+    /// that can arrive while another question is up, so it is the one that
+    /// checks.
+    fn update_box_may_ask(&self) -> bool {
+        !self.pending_update && !self.confirm.is_open()
+    }
+
     /// Puts the updater's box up, whichever of the two dialogs it is.
     ///
     /// A newer version is a question -- Install, or Later -- and everything else
@@ -7371,6 +7384,15 @@ impl App {
             // Asked once: a pump per event would re-ask it and put the keyboard
             // back on the first answer at the moment Enter is pressed.
             if !self.pending_update {
+                // Never over a box that is already up. A confirm carries one
+                // answer routing and one `pending_*` flag per asker, so a box
+                // replaced under its owner leaves that flag set, and the next
+                // Enter -- meant for a "save changes?" prompt -- answers the
+                // question that is no longer on screen. The question waits: the
+                // pump comes back.
+                if !self.update_box_may_ask() {
+                    return;
+                }
                 self.about.close();
                 self.confirm.ask(&question, &answers);
                 self.pending_update = true;
@@ -13048,6 +13070,22 @@ mod tests {
         );
         assert_eq!(app.tab().editor.doc.text(), "changed\n");
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn the_updater_never_displaces_a_question_that_is_already_up() {
+        // The box was taken from under whatever asker owned it, and the answer to
+        // the next Enter went to that asker's stale flag: a "save changes?"
+        // prompt answered by the keystroke meant for a tree-wide replace.
+        let mut app = app("one\n");
+        assert!(app.update_box_may_ask());
+        app.confirm.ask("Save changes?", &["Yes", "No"]);
+        assert!(
+            !app.update_box_may_ask(),
+            "the updater would take the box from the question on screen"
+        );
+        app.confirm.close();
+        assert!(app.update_box_may_ask(), "the question waits rather than dies");
     }
 
     #[test]

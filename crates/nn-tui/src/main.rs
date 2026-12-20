@@ -183,7 +183,10 @@ fn run(args: &nn_shared::cli::Args) -> std::io::Result<()> {
         // which it is, where waiting for the frame's own timeout would put a
         // fifth of a second between an `Esc` and the menu it closes.
         let mut waited = 0;
-        while waited < SETTLE_READS && matches!(keys::paste(&pending), keys::Paste::Marker) {
+        while waited < SETTLE_READS
+            && (matches!(keys::paste(&pending), keys::Paste::Marker)
+                || keys::incomplete_sequence(&pending))
+        {
             match terminal.read(SETTLE_MS)? {
                 Some(bytes) if bytes.is_empty() => break,
                 Some(bytes) => pending.extend_from_slice(&bytes),

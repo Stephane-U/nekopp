@@ -91,6 +91,13 @@ fn unhonoured(row: Row) -> Option<&'static str> {
 /// arrow.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Picker {
+    /// How many rows the screen last had room for.
+    ///
+    /// The list is drawn smaller on a short terminal rather than not at all, and
+    /// the scroll window follows what is on screen: a list that kept its twelve
+    /// rows of arithmetic while the screen showed six would light a row that is
+    /// not drawn, and a list that was not drawn at all still took every key.
+    window: usize,
     /// The row it belongs to, which is what it is titled and what it writes to.
     row: Row,
     /// What it offers, top to bottom, as it was before anything was typed. An
@@ -142,6 +149,7 @@ impl Picker {
             items,
             selected,
             filter: String::new(),
+            window: PICKER_ROWS,
         }
     }
 
@@ -168,10 +176,11 @@ impl Picker {
 
     /// The first entry drawn, chosen so the lit one is always in the window.
     fn first(&self) -> usize {
-        if self.selected < PICKER_ROWS {
+        let window = self.window.max(1);
+        if self.selected < window {
             0
         } else {
-            self.selected + 1 - PICKER_ROWS
+            self.selected + 1 - window
         }
     }
 
@@ -509,7 +518,12 @@ impl Prefs {
     }
 
     /// Draws the box over whatever is on the grid.
-    pub fn draw(&self, grid: &mut Grid, settings: &Settings) {
+    /// Draws the dialog and, over it, the list a row opened.
+    ///
+    /// `&mut self` for the list's window: how many rows it has is decided by the
+    /// screen it is drawn on, and the same number has to walk the selection, so
+    /// the drawing writes it down.
+    pub fn draw(&mut self, grid: &mut Grid, settings: &Settings) {
         if !self.open {
             return;
         }
@@ -581,9 +595,29 @@ impl Prefs {
 
         // And the list over everything, because it is what the user is looking
         // at: the rows behind it are context, not a second place to press keys.
-        if let Some(picker) = &self.picker {
-            self.draw_picker(grid, picker);
+        if self.picker.is_some() {
+            // The rows the screen can hold are written into the list before it is
+            // drawn, because it is also what walks the selection: a short
+            // terminal gets a shorter list, not an invisible one. The old code
+            // drew nothing at all when the box did not fit and still gave the
+            // list every key, so an Enter changed a setting from the far side of
+            // the screen.
+            let window = Self::picker_window(grid.height());
+            if let Some(picker) = &mut self.picker {
+                picker.window = window;
+            }
+            if let Some(picker) = self.picker.clone() {
+                self.draw_picker(grid, &picker);
+            }
         }
+    }
+
+    /// How many rows of a list a screen `height` rows tall can show.
+    ///
+    /// Two rows for the box's border and two of margin, at least one row of list,
+    /// and never more than [`PICKER_ROWS`].
+    fn picker_window(height: usize) -> usize {
+        height.saturating_sub(4).clamp(1, PICKER_ROWS)
     }
 
     /// Draws the list a row opened, centred over the dialog.
@@ -599,9 +633,12 @@ impl Prefs {
         // One column of padding each side and one of border: the same shape as
         // the dialog's own box, so a list reads as part of it.
         let box_width = (inner + 4).min(width.saturating_sub(4)).max(10.min(width));
-        let shown = picker.len().min(PICKER_ROWS);
+        let shown = picker.len().min(picker.window.max(1));
         let box_height = shown + 2;
         if box_height > height.saturating_sub(2) || box_width < 8 {
+            // The list is shorter than the screen by construction now, so this is
+            // the narrow case: a box narrower than eight cells is a title on its
+            // own, and the dialog behind it is unreadable anyway.
             return;
         }
         let left = (width - box_width) / 2;
@@ -692,7 +729,7 @@ mod tests {
     }
 
     /// What the dialog puts on an 80 by 24 grid, as text.
-    fn screen(prefs: &Prefs, settings: &Settings) -> String {
+    fn screen(prefs: &mut Prefs, settings: &Settings) -> String {
         // Tall enough for every row: the dialog is twenty-nine rows now, and a
         // screen that cut the last three would make the test about clipping
         // rather than about translation.
@@ -794,7 +831,7 @@ mod tests {
         let mut prefs = dialog();
         let settings = Settings::default();
         prefs.set_selected(row_of(Row::AutoIndent));
-        let text = screen(&prefs, &settings);
+        let text = screen(&mut prefs, &settings);
         assert!(text.contains("Indent Using"), "{text}");
         assert!(text.contains("Space characters"), "{text}");
         assert!(text.contains("Backspace Unindents"), "{text}");
@@ -824,7 +861,7 @@ mod tests {
 
     #[test]
     fn the_box_is_centred_and_says_which_row_is_lit() {
-        let prefs = dialog();
+        let mut prefs = dialog();
         let settings = Settings::default();
         let mut grid = Grid::new(80, 24);
         prefs.draw(&mut grid, &settings);
@@ -850,12 +887,54 @@ mod tests {
     }
 
     #[test]
+    fn a_list_on_a_short_screen_is_smaller_rather_than_invisible() {
+        // The list was drawn only when its box fitted, and kept every key either
+        // way: on a twelve-row terminal Enter changed the theme from a box nobody
+        // could see. It is drawn short now, and the scroll window follows what is
+        // on screen.
+        let mut prefs = dialog();
+        let mut settings = Settings::default();
+        let row = Row::ALL
+            .iter()
+            .position(|row| *row == Row::Theme)
+            .expect("the Theme row");
+        prefs.set_selected(row);
+        assert!(prefs.handle(Key::Enter, &mut settings), "the row opened nothing");
+        assert!(prefs.picker.is_some(), "no list is up");
+        let mut grid = Grid::new(80, 12);
+        prefs.draw(&mut grid, &settings);
+        let text: String = (0..12)
+            .map(|row| (0..80).map(|c| grid.get(row, c).ch).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(text.contains("Theme"), "the list was not drawn:\n{text}");
+        let picker = prefs.picker.as_ref().expect("the list");
+        assert_eq!(picker.window, 8, "twelve rows less a border and a margin");
+        // The lit row is inside what is drawn, wherever the selection is.
+        let mut prefs = dialog();
+        prefs.set_selected(row);
+        prefs.handle(Key::Enter, &mut settings);
+        for _ in 0..10 {
+            prefs.handle(Key::Down, &mut settings);
+        }
+        prefs.draw(&mut grid, &settings);
+        let picker = prefs.picker.as_ref().expect("the list");
+        assert!(
+            picker.selected >= picker.first() && picker.selected < picker.first() + picker.window,
+            "the lit row fell outside the window: {} of {}..{}",
+            picker.selected,
+            picker.first(),
+            picker.first() + picker.window
+        );
+    }
+
+    #[test]
     fn a_short_terminal_scrolls_the_list_to_the_lit_row() {
         let mut prefs = dialog();
         let settings = Settings::default();
         // Twenty-four lines is the smallest screen anyone runs a terminal in,
         // and the box cannot hold twenty-nine rows in it.
-        let drawn = |prefs: &Prefs| {
+        let drawn = |prefs: &mut Prefs| {
             let mut grid = Grid::new(80, 24);
             prefs.draw(&mut grid, &settings);
             (0..24)
@@ -866,10 +945,10 @@ mod tests {
         // The bottom of the list is off screen until it is reached, and then it
         // is on it: Shortcuts is the last row and the one a user goes looking
         // for.
-        let text = drawn(&prefs);
+        let text = drawn(&mut prefs);
         assert!(!text.contains("Shortcuts"), "{text}");
         prefs.set_selected(row_of(Row::Shortcuts));
-        let text = drawn(&prefs);
+        let text = drawn(&mut prefs);
         assert!(text.contains("Shortcuts"), "{text}");
         // The lit row is the last line of the box, so nothing below it is cut.
         let last = text
@@ -885,7 +964,7 @@ mod tests {
         let mut prefs = dialog();
         prefs.set_catalog(Some(french()));
         let settings = Settings::default();
-        let text = screen(&prefs, &settings);
+        let text = screen(&mut prefs, &settings);
         // The box's title, the row's own label, and the word a switch offers.
         assert!(text.contains("Preferences (fr)"), "{text}");
         assert!(text.contains("Tabulacion"), "{text}");
@@ -986,7 +1065,7 @@ mod tests {
         let mut prefs = dialog();
         let mut settings = Settings::default();
         prefs.handle(Key::Enter, &mut settings);
-        let text = screen(&prefs, &settings);
+        let text = screen(&mut prefs, &settings);
         // The list's title is the row's label, and its entries are the themes.
         assert!(text.contains("Theme"), "{text}");
         assert!(text.contains("System"), "{text}");
@@ -1021,7 +1100,7 @@ mod tests {
             prefs.rows_on_offer(),
             &[Row::FontSize, Row::FontFamily, Row::UiFontSize]
         );
-        let drawn = screen(&prefs, &settings);
+        let drawn = screen(&mut prefs, &settings);
         assert!(drawn.contains("Font Size"), "{drawn}");
         assert!(drawn.contains(&format!("font  3/{ROWS}")), "{drawn}");
         assert!(!drawn.contains("Tab Width"), "the rows left out are not drawn");
@@ -1080,7 +1159,7 @@ mod tests {
         let picker = prefs.picker.as_ref().expect("a list");
         assert_eq!(picker.filter, "swa");
         assert_eq!(picker.len(), 1);
-        let drawn = screen(&prefs, &settings);
+        let drawn = screen(&mut prefs, &settings);
         assert!(drawn.contains("Swahili"), "{drawn}");
         assert!(!drawn.contains("French"), "{drawn}");
         prefs.handle(Key::Enter, &mut settings);
