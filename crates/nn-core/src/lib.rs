@@ -78,7 +78,7 @@ pub use complete::{
 pub use datetime::{backup_stamp, clock_stamp, file_stamp, local_stamp, now_secs, utc_stamp};
 pub use document::{
     fold_number, is_fold_header, is_fold_white, DiskChange, Document, FileStamp, FoldLevel, Marker,
-    Style, BOOKMARK, FOLD_LEVEL_BASE, FOLD_LEVEL_HEADERFLAG, FOLD_LEVEL_NUMBERMASK,
+    Style, TextSnapshot, BOOKMARK, FOLD_LEVEL_BASE, FOLD_LEVEL_HEADERFLAG, FOLD_LEVEL_NUMBERMASK,
     FOLD_LEVEL_WHITEFLAG, LARGE_FILE_CHARS, STYLE_DEFAULT,
 };
 pub use editor::{AutoIndent, Editor, Indent, Motion, Typed};

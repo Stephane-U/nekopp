@@ -154,6 +154,64 @@ impl std::hash::Hasher for LineHasher {
     }
 }
 
+/// Writes a rope with `eol` terminators, a chunk at a time.
+///
+/// A rope chunk is small, and a syscall per chunk turned a 200 MB snapshot into
+/// 850 ms of writes against 140 ms for the same bytes in one call. One buffered
+/// writer puts the bytes back in megabytes.
+fn write_rope(rope: &Rope, eol: EolMode, out: &mut impl std::io::Write) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut out = std::io::BufWriter::with_capacity(1024 * 1024, out);
+    if eol == EolMode::Lf {
+        for chunk in rope.chunks() {
+            out.write_all(chunk.as_bytes())?;
+        }
+        return out.flush();
+    }
+    let mut buffer = String::with_capacity(64 * 1024);
+    for chunk in rope.chunks() {
+        buffer.clear();
+        for c in chunk.chars() {
+            if c == '\n' {
+                buffer.push_str(eol.as_str());
+            } else {
+                buffer.push(c);
+            }
+        }
+        out.write_all(buffer.as_bytes())?;
+    }
+    out.flush()
+}
+
+/// A document's text as it stood, for a writer on another thread.
+///
+/// The rope shares its chunks with the document, so this is a refcount rather
+/// than a copy, and it is `Send`: what a snapshot writer needs is the bytes,
+/// not the buffer they came from.
+#[derive(Clone)]
+pub struct TextSnapshot {
+    rope: Rope,
+    eol: EolMode,
+}
+
+impl TextSnapshot {
+    /// Says which line endings to write, LF unless the caller says otherwise.
+    pub fn with_eol(mut self, eol: EolMode) -> Self {
+        self.eol = eol;
+        self
+    }
+
+    /// The text, written out.
+    pub fn write_to(&self, out: &mut impl std::io::Write) -> std::io::Result<()> {
+        write_rope(&self.rope, self.eol, out)
+    }
+
+    /// The text as one string, for a caller that wants it in memory.
+    pub fn text(&self) -> String {
+        self.rope.to_string()
+    }
+}
+
 /// What an edit must not lose: the styles either side of it.
 ///
 /// Built by [`Document::take_styles`] before the text moves and put back by
@@ -658,30 +716,19 @@ impl Document {
         eol: EolMode,
         out: &mut impl std::io::Write,
     ) -> std::io::Result<()> {
-        // A rope chunk is small, and a syscall per chunk turned a 200 MB
-        // snapshot into 850 ms of writes against 140 ms for the same bytes in
-        // one call. One buffered writer puts the bytes back in megabytes.
-        use std::io::Write;
-        let mut out = std::io::BufWriter::with_capacity(1024 * 1024, out);
-        if eol == EolMode::Lf {
-            for chunk in self.rope.chunks() {
-                out.write_all(chunk.as_bytes())?;
-            }
-            return out.flush();
+        write_rope(&self.rope, eol, out)
+    }
+
+    /// The document's text, cheap to hold and safe to hand to another thread.
+    ///
+    /// The rope shares its chunks, so taking one of these costs a refcount and
+    /// not a copy; what it must not do is outlive the text it names, and a rope
+    /// clone is a document's text as it stood.
+    pub fn text_snapshot(&self) -> TextSnapshot {
+        TextSnapshot {
+            rope: self.rope.clone(),
+            eol: EolMode::Lf,
         }
-        let mut buffer = String::with_capacity(64 * 1024);
-        for chunk in self.rope.chunks() {
-            buffer.clear();
-            for c in chunk.chars() {
-                if c == '\n' {
-                    buffer.push_str(eol.as_str());
-                } else {
-                    buffer.push(c);
-                }
-            }
-            out.write_all(buffer.as_bytes())?;
-        }
-        out.flush()
     }
 
     /// The whole document written with `eol` terminators.

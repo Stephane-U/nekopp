@@ -55,6 +55,130 @@ pub struct SnapshotEntry {
     pub file: String,
 }
 
+/// Writes recovery snapshots on a thread of its own.
+///
+/// The tick that takes a snapshot used to copy every dirty buffer, write it and
+/// fsync it on the thread drawing the window: 130 ms of a 200 MB buffer, every
+/// seven seconds, while the reader typed in front of it. What the frame thread
+/// pays now is a rope refcount -- [`nn_core::TextSnapshot`] shares its chunks --
+/// and a channel send. The filesystem work happens where nothing is waiting for
+/// it, and the next tick is skipped while the last one is still writing, which
+/// is what keeps a slow disk from queueing snapshots behind itself.
+///
+/// The result comes back through [`SnapshotWriter::poll`]: a write that failed
+/// is a recovery set that is not there, and the caller is the only thing that
+/// can say so.
+pub struct SnapshotWriter {
+    /// The configuration directory the manifest, the owner file and the buffer
+    /// directory live in; `None` when there is no such directory configured.
+    root: Option<PathBuf>,
+    jobs: std::sync::mpsc::Sender<Job>,
+    done: std::sync::mpsc::Receiver<(SnapshotKey, std::io::Result<()>)>,
+    busy: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+/// What a written snapshot was taken from, handed back with the result.
+pub type SnapshotKey = Vec<(Option<PathBuf>, u64)>;
+
+struct Job {
+    /// The dirty buffers as they stood: file name and text.
+    buffers: Vec<(String, nn_core::TextSnapshot)>,
+    /// The manifest that names them, written once the buffers are down.
+    entries: Vec<SnapshotEntry>,
+    key: SnapshotKey,
+}
+
+impl Default for SnapshotWriter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl SnapshotWriter {
+    /// Starts the writer thread, writing where the editor's snapshots live.
+    pub fn new() -> Self {
+        Self::with_root(nn_core::paths::config_app_dir())
+    }
+
+    /// Starts a writer rooted at `root`, which is what a test needs: a test may
+    /// not put a recovery file in the user's own configuration directory.
+    pub fn with_root(root: Option<PathBuf>) -> Self {
+        let (jobs, jobs_rx) = std::sync::mpsc::channel::<Job>();
+        let (done_tx, done) = std::sync::mpsc::channel();
+        let busy = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let flag = std::sync::Arc::clone(&busy);
+let thread_root = root.clone();
+        std::thread::Builder::new()
+            .name("npp-snapshot".into())
+            .spawn(move || {
+                for job in jobs_rx {
+                    let result = Self::write(thread_root.as_deref(), &job);
+                    flag.store(false, std::sync::atomic::Ordering::Release);
+                    if done_tx.send((job.key, result)).is_err() {
+                        // The editor is gone; there is nobody left to tell.
+                        break;
+                    }
+                }
+            })
+            .expect("spawn the snapshot writer");
+        Self {
+            root,
+            jobs,
+            done,
+            busy,
+        }
+    }
+
+    /// Writes one job: every buffer, then the manifest that names them.
+    ///
+    /// The three paths are derived from the root the same way `Snapshot`'s own
+    /// are, so a writer aimed at a directory in a test writes what the editor
+    /// writes and nothing else.
+    fn write(root: Option<&Path>, job: &Job) -> std::io::Result<()> {
+        let Some(root) = root else {
+            return Ok(());
+        };
+        let dir = root.join("snapshot");
+        std::fs::create_dir_all(&dir)?;
+        for (file, text) in &job.buffers {
+            nn_core::paths::write_atomic_with(&dir.join(file), |out| text.write_to(out))?;
+        }
+        let manifest = root.join("snapshot.txt");
+        let owner = dir.join("owner");
+        Snapshot {
+            entries: job.entries.clone(),
+        }
+        .save_beside(&manifest, Some(&owner), Some(&dir))
+    }
+
+    /// Hands a snapshot to the thread, answering whether it was taken.
+    ///
+    /// `false` means the previous one is still being written: a tick that
+    /// arrives while the disk is busy is dropped rather than queued, because
+    /// what is queued behind a slow write would itself be stale.
+    pub fn submit(&self, buffers: Vec<(String, nn_core::TextSnapshot)>, entries: Vec<SnapshotEntry>, key: SnapshotKey) -> bool {
+        if self
+            .busy
+            .swap(true, std::sync::atomic::Ordering::AcqRel)
+        {
+            return false;
+        }
+        if self.jobs.send(Job { buffers, entries, key }).is_err() {
+            self.busy.store(false, std::sync::atomic::Ordering::Release);
+            return false;
+        }
+        true
+    }
+
+    /// The result of a snapshot that finished, if one has.
+    ///
+    /// One answer per tick: `Ok(key)` where `key` is the dirty-buffer key that
+    /// was written, or `Err` when the recovery set could not be.
+    pub fn poll(&self) -> Option<(SnapshotKey, std::io::Result<()>)> {
+        self.done.try_recv().ok()
+    }
+}
+
 /// Every buffer that had unsaved changes.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Snapshot {
@@ -148,21 +272,31 @@ impl Snapshot {
         let Some(path) = Self::path() else {
             return Ok(());
         };
-        let written = nn_core::paths::write_atomic(&path, self.render().as_bytes());
+        let owner = Self::owner_path();
+        self.save_beside(&path, owner.as_deref(), Self::dir().as_deref())
+    }
+
+    /// Writes the manifest, the owner file and the pruned directory it names.
+    ///
+    /// Split out so the writer thread can be pointed at a temporary directory in
+    /// a test: nothing here may touch the user's own snapshot directory unless
+    /// the caller says that is the directory.
+    fn save_beside(&self, path: &Path, owner: Option<&Path>, dir: Option<&Path>) -> std::io::Result<()> {
+        let written = nn_core::paths::write_atomic(path, self.render().as_bytes());
         // Whose buffers these are, so another instance leaves them alone -- see
         // `owned_by_another`.
-        if let Some(owner) = Self::owner_path() {
+        if let Some(owner) = owner {
             if let Some(dir) = owner.parent() {
                 let _ = std::fs::create_dir_all(dir);
             }
             let _ = nn_core::paths::write_atomic(
-                &owner,
+                owner,
                 format!("{}\n", std::process::id()).as_bytes(),
             );
         }
-        if let Some(dir) = Self::dir() {
+        if let Some(dir) = dir {
             let keep: Vec<&str> = self.entries.iter().map(|e| e.file.as_str()).collect();
-            let _ = Self::prune_in(&dir, &keep);
+            let _ = Self::prune_in(dir, &keep);
         }
         written
     }
@@ -596,6 +730,43 @@ mod tests {
         let text = "fn main() {\n    println!(\"hi\");\n}\n";
         Snapshot::write_buffer_in(&dir, &Snapshot::file_name(3), text).unwrap();
         assert_eq!(Snapshot::read_buffer_in(&dir, &Snapshot::file_name(3)).unwrap(), text);
+    }
+
+    #[test]
+    fn a_snapshot_submitted_to_the_writer_comes_back_as_a_result() {
+        // The frame thread hands over a rope refcount and walks on; the answer
+        // arrives later, and it carries the key so the next tick over the same
+        // buffers is skipped. This is the contract the two front-ends poll.
+        let dir = temp_dir("writer");
+        let writer = SnapshotWriter::with_root(Some(dir.clone()));
+        let doc = nn_core::Document::from_text("one\ntwo\n");
+        let key = vec![(None, 7u64)];
+        assert!(writer.submit(
+            vec![("0.txt".to_string(), doc.text_snapshot())],
+            vec![entry(None, 0, 0, "0.txt")],
+            key.clone(),
+        ));
+        // The writer is busy until it answers, and a tick that arrives meanwhile
+        // is dropped rather than queued.
+        let waited = std::time::Instant::now();
+        let mut answer = None;
+        while waited.elapsed() < std::time::Duration::from_secs(10) {
+            if let Some(result) = writer.poll() {
+                answer = Some(result);
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let (written, result) = answer.expect("the writer answered");
+        assert_eq!(written, key);
+        assert!(result.is_ok(), "{result:?}");
+        // The bytes went where the writer was told to put them, and the manifest
+        // that names them is beside them.
+        assert_eq!(
+            Snapshot::read_buffer_in(&dir.join("snapshot"), "0.txt").unwrap(),
+            "one\ntwo\n"
+        );
+        assert!(dir.join("snapshot.txt").is_file(), "no manifest");
     }
 
     #[test]

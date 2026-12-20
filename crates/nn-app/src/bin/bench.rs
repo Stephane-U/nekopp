@@ -259,7 +259,7 @@ fn engine_cases(path: Option<&Path>) {
         doc.len_chars(),
         doc.len_lines()
     );
-    let mut report = |what: &str, total: std::time::Duration, n: u32| {
+    let report = |what: &str, total: std::time::Duration, n: u32| {
         let each = total.as_secs_f64() * 1e6 / n as f64;
         println!("{what:<46} {each:>10.3} us/op  (n={n})");
     };

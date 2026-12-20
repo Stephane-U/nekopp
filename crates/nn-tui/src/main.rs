@@ -171,8 +171,10 @@ fn run(args: &nn_shared::cli::Args) -> std::io::Result<()> {
         // rather than kept here, because the interval, the dirty flags and both
         // panes are the app's: the loop only owns the clock.
         if app.snapshot_in() == Some(std::time::Duration::ZERO) {
-            app.save_snapshot();
+            app.snapshot_tick();
         }
+        // What the writer thread finished since the last frame.
+        app.poll_snapshot();
         frame.set_palette(app.palette());
         app.draw(frame.grid());
         terminal.write(frame.render())?;

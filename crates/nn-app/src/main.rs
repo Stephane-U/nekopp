@@ -1816,6 +1816,13 @@ struct State {
     /// nobody has touched costs a walk of the tab list rather than a copy and a
     /// rewrite of every dirty buffer.
     snapshot_key: Vec<(Option<PathBuf>, u64)>,
+    /// Writes the periodic snapshots on a thread of its own.
+    ///
+    /// The tick used to write and fsync every dirty buffer on the frame thread:
+    /// 130 ms of a 200 MB buffer, every few seconds, while the reader typed in
+    /// front of it. The close paths still write synchronously -- a close has to
+    /// know whether the work is safe before it happens -- but the tick does not.
+    snapshot_writer: nn_shared::snapshot::SnapshotWriter,
     /// Whether the language and font-script warnings are still waiting for the
     /// document to be on screen before they are said.
     reports_pending: bool,
@@ -3063,6 +3070,7 @@ impl State {
             last_snapshot: std::time::Instant::now(),
             margin_key: [None; 2],
             snapshot_key: Vec::new(),
+            snapshot_writer: nn_shared::snapshot::SnapshotWriter::new(),
             // The language and font-script warnings are asked for after the first
             // frame rather than before it: the script scan reads the whole font
             // system, and a warning about a missing font is not worth a frame.
@@ -4405,6 +4413,80 @@ impl State {
             // The warning is kept, so a second press on the close button means
             // what the first one was told.
             Err(_) => false,
+        }
+    }
+
+    /// Hands the periodic snapshot to the writer thread.
+    ///
+    /// What the frame thread pays is one rope refcount per dirty buffer and a
+    /// channel send; the copying, the writing and the fsync happen on the
+    /// writer. A tick that finds the writer still busy is dropped rather than
+    /// queued -- a snapshot taken now, behind a snapshot of seven seconds ago,
+    /// is one nobody would restore.
+    fn snapshot_tick(&mut self) {
+        self.last_snapshot = std::time::Instant::now();
+        let now_key: Vec<(Option<PathBuf>, u64)> = self
+            .all_tabs()
+            .filter(|tab| tab.editor.doc.is_dirty())
+            .map(|tab| {
+                (
+                    tab.editor.doc.path().map(Path::to_path_buf),
+                    tab.editor.doc.revision(),
+                )
+            })
+            .collect();
+        if now_key.is_empty() {
+            // Nothing unsaved: the set on disk is stale, and clearing it is what
+            // stops a clean exit from restoring buffers already saved.
+            Snapshot::clear();
+            self.snapshot_key.clear();
+            return;
+        }
+        if now_key == self.snapshot_key {
+            // Not a byte has changed since the last set was written.
+            return;
+        }
+        let mut buffers = Vec::new();
+        let mut entries = Vec::new();
+        for tab in self.all_tabs() {
+            if !tab.editor.doc.is_dirty() {
+                continue;
+            }
+            let index = entries.len();
+            let caret = tab.editor.caret();
+            let line = tab.editor.doc.char_to_line(caret);
+            let column = caret - tab.editor.doc.line_to_char(line);
+            entries.push(SnapshotEntry {
+                path: tab.editor.doc.path().map(Path::to_path_buf),
+                line,
+                column,
+                file: Snapshot::file_name(index),
+            });
+            buffers.push((
+                Snapshot::file_name(index),
+                tab.editor.doc.text_snapshot(),
+            ));
+        }
+        self.snapshot_writer.submit(buffers, entries, now_key);
+    }
+
+    /// Takes the answer the writer thread left, if one is waiting.
+    ///
+    /// A set that was written records its key, so the next tick over the same
+    /// buffers is skipped; a set that could not be written is said out loud,
+    /// because it is recovery that is not there.
+    fn poll_snapshot(&mut self) {
+        let Some((key, result)) = self.snapshot_writer.poll() else {
+            return;
+        };
+        match result {
+            Ok(()) => {
+                self.snapshot_key = key;
+                self.close_warned = false;
+            }
+            Err(error) => {
+                eprintln!("npp: the unsaved buffers could not be written aside: {error}");
+            }
         }
     }
 
@@ -17520,8 +17602,12 @@ impl ApplicationHandler<UserEvent> for App {
             state.window.request_redraw();
         }
         if state.autosave_in() == Some(std::time::Duration::ZERO) {
-            state.snapshot_now();
+            state.snapshot_tick();
         }
+        // Whatever the writer thread finished since the last frame: a set that
+        // was written is the one the next tick is compared against, and one that
+        // failed is said out loud.
+        state.poll_snapshot();
         // The room's own frame timer, and the idle one that opens it.
         state.tick_playground();
         // Ghost typing's frame, on the same clock and only while a script is

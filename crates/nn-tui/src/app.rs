@@ -1138,6 +1138,12 @@ pub struct App {
     /// The dirty buffers as the last tick left them: path and revision each.
     /// The window keeps the same key for the same reason.
     snapshot_key: Vec<(Option<PathBuf>, u64)>,
+    /// Writes the periodic snapshots on a thread of its own, as the window does.
+    ///
+    /// The tick used to copy and fsync every dirty buffer on the thread reading
+    /// the keyboard. The quit path still writes synchronously: a quit has to
+    /// know the work is safe before it happens.
+    snapshot_writer: nn_shared::snapshot::SnapshotWriter,
     /// The autosave interval as it was when the timer was last read.
     ///
     /// Kept so the one moment worth acting on can be told from every later
@@ -1669,6 +1675,86 @@ impl App {
     /// Called by the loop, not by [`App::handle`]: a keystroke handler that wrote
     /// to the disk would put a document's whole text through the allocator on the
     /// press that ends a line.
+    /// Hands the periodic snapshot to the writer thread.
+    ///
+    /// The frame thread pays one rope refcount per dirty buffer and a channel
+    /// send; the copy, the write and the fsync happen on the writer. A tick that
+    /// finds it still busy is dropped rather than queued: a snapshot that lands
+    /// behind a seven-second-old one is one nobody would restore.
+    pub fn snapshot_tick(&mut self) {
+        self.last_snapshot = std::time::Instant::now();
+        let now_key: Vec<(Option<PathBuf>, u64)> = self
+            .tabs
+            .iter()
+            .chain(
+                self.other
+                    .as_ref()
+                    .map(|pane| pane.tabs.iter())
+                    .into_iter()
+                    .flatten(),
+            )
+            .filter(|tab| tab.editor.doc.is_dirty())
+            .map(|tab| {
+                (
+                    tab.editor.doc.path().map(Path::to_path_buf),
+                    tab.editor.doc.revision(),
+                )
+            })
+            .collect();
+        if now_key.is_empty() {
+            nn_shared::snapshot::Snapshot::clear();
+            self.snapshot_key.clear();
+            return;
+        }
+        if now_key == self.snapshot_key {
+            return;
+        }
+        let mut buffers = Vec::new();
+        let mut entries = Vec::new();
+        for tab in self.tabs.iter().chain(
+            self.other
+                .as_ref()
+                .map(|pane| pane.tabs.iter())
+                .into_iter()
+                .flatten(),
+        ) {
+            if !tab.editor.doc.is_dirty() {
+                continue;
+            }
+            let index = entries.len();
+            let caret = tab.editor.caret();
+            let line = tab.editor.doc.char_to_line(caret);
+            let column = caret - tab.editor.doc.line_to_char(line);
+            entries.push(nn_shared::snapshot::SnapshotEntry {
+                path: tab.editor.doc.path().map(Path::to_path_buf),
+                line,
+                column,
+                file: nn_shared::snapshot::Snapshot::file_name(index),
+            });
+            buffers.push((
+                nn_shared::snapshot::Snapshot::file_name(index),
+                tab.editor.doc.text_snapshot(),
+            ));
+        }
+        self.snapshot_writer.submit(buffers, entries, now_key);
+    }
+
+    /// Takes the answer the writer thread left, if one is waiting.
+    pub fn poll_snapshot(&mut self) {
+        let Some((key, result)) = self.snapshot_writer.poll() else {
+            return;
+        };
+        match result {
+            Ok(()) => self.snapshot_key = key,
+            Err(error) => {
+                self.say(
+                    &format!("the unsaved buffers could not be written aside: {error}"),
+                    true,
+                );
+            }
+        }
+    }
+
     pub fn save_snapshot(&mut self) {
         self.last_snapshot = std::time::Instant::now();
         // Nothing has moved since the last tick: the dirty buffers are the ones
@@ -2007,6 +2093,7 @@ impl App {
             quit_armed: false,
             last_snapshot: std::time::Instant::now(),
             snapshot_key: Vec::new(),
+            snapshot_writer: nn_shared::snapshot::SnapshotWriter::new(),
             autosave_was: autosave,
             quit: false,
         };
