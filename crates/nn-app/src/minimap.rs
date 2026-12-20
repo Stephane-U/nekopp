@@ -21,9 +21,12 @@
 //! sampled rows in the band is drawn as a handful of style runs, which is enough
 //! to read the shape of a file at a glance.
 //!
-//! The picture is cached and rebuilt only when the document changes. Reaching
-//! into a rope is a tree descent per line, so doing it per frame would cost more
-//! than drawing the text itself; a cached run list costs one buffer write.
+//! The picture is cached and rebuilt only when the document changes, and then one
+//! band at a time: a band is a picture of one line out of hundreds, and a
+//! keystroke changes one line. Rebuilding all of them for a keystroke cost
+//! 4.8 ms of a 6.4 ms typed frame on a hundred-megabyte file. Reaching into a
+//! rope is a tree descent per line, so doing it per frame would cost more than
+//! drawing the text itself; a cached run list costs one buffer write.
 
 use nn_core::{Document, Style, Viewport};
 
@@ -85,10 +88,53 @@ struct Layout {
 /// One cached rectangle of the picture.
 #[derive(Clone)]
 struct Run {
-    band: u16,
     x0: f32,
     x1: f32,
     color: [f32; 4],
+}
+
+/// One band of the picture: the line it stands for, what that line looked like,
+/// and the rectangles drawn for it.
+///
+/// Kept apart per band so a rebuild can touch the bands that changed and leave
+/// the rest of the picture alone. A keystroke changes one line, and a band is a
+/// picture of one line out of hundreds: rebuilding them all cost 4.8 ms of a
+/// 6.4 ms typed frame on a hundred-megabyte file.
+///
+/// "What the line looked like" is three cheap answers rather than a comparison
+/// of its text: its length, the address of its style allocation (the store hands
+/// out one per line and a line that changed gets a new one), and the scale the
+/// rectangles were drawn at. Together they catch every edit that changes the
+/// length of a line, which is what typing, deleting and pasting do, and every
+/// restyle. The one case they cannot see is an equal-length edit to a line whose
+/// styling is the same on both sides -- swapping `ab` for `ba` in a plain-text
+/// file -- and that band is redrawn at the next edit of that line or of any line
+/// that moves its place in the grid.
+struct Band {
+    /// The document line this band samples: the longest of the three rows it
+    /// covers. [`usize::MAX`] until anything has been drawn.
+    line: usize,
+    /// That line's length when its rectangles were built.
+    len: usize,
+    /// The address of that line's styles when they were built.
+    styles: usize,
+    /// The scale the rectangles were drawn at, which is the document's longest
+    /// sampled line and so moves the whole picture at once.
+    scale: f32,
+    /// The rectangles, in pixels from the left edge of the picture.
+    runs: Vec<Run>,
+}
+
+impl Default for Band {
+    fn default() -> Self {
+        Self {
+            line: usize::MAX,
+            len: 0,
+            styles: 0,
+            scale: 0.0,
+            runs: Vec::new(),
+        }
+    }
 }
 
 /// What the cached picture was built from.
@@ -115,10 +161,15 @@ pub struct Minimap {
     /// turning the minimap back on for someone who had turned it off.
     suppressed: bool,
     /// The cached picture, in band order.
-    runs: Vec<Run>,
+    bands: Vec<Band>,
     /// The document line each band stands for, kept between rebuilds so the
     /// scratch allocation is reused.
     lines: Vec<usize>,
+    /// How many bands have been drawn since the minimap was built.
+    ///
+    /// Counted rather than timed: the contract a frame is held to is "one band
+    /// per line that changed", and a clock in a test would be a flake.
+    drawn: u64,
     cache: Option<CacheKey>,
 }
 
@@ -129,8 +180,9 @@ impl Minimap {
             width: 84.0,
             enabled: true,
             suppressed: false,
-            runs: Vec::new(),
+            bands: Vec::new(),
             lines: Vec::new(),
+            drawn: 0,
             cache: None,
         }
     }
@@ -177,8 +229,14 @@ impl Minimap {
     ///
     /// The cache key is the document revision, which does not change when the
     /// palette does, so a theme flip has to say so explicitly.
+    ///
+    /// The bands go rather than just the key: every rectangle carries the colour
+    /// it was mixed from, and a band that recognises its own line as unchanged
+    /// would keep the previous palette's ink. Dropping them is what makes the
+    /// next frame draw all of them again.
     pub fn invalidate(&mut self) {
         self.cache = None;
+        self.bands.clear();
     }
 
     /// The document row under window pixel `y`, for click-to-scroll.
@@ -254,14 +312,11 @@ impl Minimap {
         self.refresh(doc, bands, palette);
 
         let text_left = left + 3.0;
-        for run in &self.runs {
-            quads.push(
-                text_left + run.x0,
-                top + run.band as f32 * band_h,
-                run.x1 - run.x0,
-                band_h,
-                run.color,
-            );
+        for (band, entry) in self.bands.iter().enumerate() {
+            let y = top + band as f32 * band_h;
+            for run in &entry.runs {
+                quads.push(text_left + run.x0, y, run.x1 - run.x0, band_h, run.color);
+            }
         }
 
         // The viewport box, so the picture says where the window is. Mapped
@@ -294,7 +349,6 @@ impl Minimap {
         );
     }
 
-    /// Rebuilds the cached picture for a document of `bands` bands.
     /// Rebuilds the picture when the cache does not describe this document at
     /// this size.
     ///
@@ -310,16 +364,28 @@ impl Minimap {
             width: self.width.to_bits(),
         };
         if self.cache != Some(key) {
-            self.build(doc, bands, palette);
+            self.rebuild(doc, bands, palette);
             self.cache = Some(key);
         }
     }
 
-    fn build(&mut self, doc: &mut Document, bands: usize, palette: &Palette) {
-        self.runs.clear();
-        self.lines.clear();
+    /// Rebuilds the picture, band by band, keeping the bands that still stand
+    /// for what they stood for.
+    ///
+    /// The grid -- which row each band covers -- is worked out in full every
+    /// time, because it is a division per band and says nothing about the text.
+    /// What the document is asked, per band, is whether the line it samples is
+    /// still the same line of the same length with the same styling; a band that
+    /// answers yes keeps the rectangles it had.
+    fn rebuild(&mut self, doc: &mut Document, bands: usize, palette: &Palette) {
         let total = doc.visible_line_count();
+        self.bands.resize_with(bands, Band::default);
+        self.lines.clear();
         if total == 0 {
+            for entry in &mut self.bands {
+                entry.line = usize::MAX;
+                entry.runs.clear();
+            }
             return;
         }
 
@@ -331,10 +397,10 @@ impl Minimap {
             let first = band * total / bands;
             let last = ((band + 1) * total / bands).max(first + 1).min(total);
             let mut best = doc.line_of_row(first);
-            let mut best_len = doc.line_range(best).len();
+            let mut best_len = doc.line_len(best);
             for row in [first + (last - first) / 2, last - 1] {
                 let line = doc.line_of_row(row);
-                let len = doc.line_range(line).len();
+                let len = doc.line_len(line);
                 if len > best_len {
                     best = line;
                     best_len = len;
@@ -345,93 +411,120 @@ impl Minimap {
         }
 
         let columns = (longest as f32).clamp(MIN_COLUMNS, MAX_COLUMNS);
-        let scale = (self.width - 6.0) / columns;
-        // The walk stops where the picture stops. Nothing past the last pixel
+        // The picture stops where the column stops: nothing past the last pixel
         // can be drawn, and a minified line or a JSONL record is thousands of
-        // characters of rope and style lookups per band for nothing.
+        // characters of rope lookups per band for nothing.
+        let scale = (self.width - 6.0) / columns;
         let max_chars = columns as usize;
+        let width = self.width;
+        for band in 0..bands {
+            let line = self.lines[band];
+            let len = doc.line_len(line);
+            let styles = doc.line_styles(line).as_ptr() as usize;
+            let entry = &mut self.bands[band];
+            if entry.line == line && entry.len == len && entry.styles == styles
+                && entry.scale == scale
+            {
+                continue;
+            }
+            entry.line = line;
+            entry.len = len;
+            entry.styles = styles;
+            entry.scale = scale;
+            entry.runs.clear();
+            self.drawn += 1;
+            draws(doc, &mut entry.runs, line, scale, max_chars, width, palette);
+        }
+    }
 
-        // Taken out so the run list can be pushed to while the bands are read.
-        let lines = std::mem::take(&mut self.lines);
-        for (band, &line) in lines.iter().enumerate() {
-            let mut offset = 0usize;
-            let mut run_start = 0usize;
-            let mut run_style: Style = 0;
-            let mut started = false;
-            let mut runs = 0usize;
-            // Indentation is not content: a bar at the left edge of every line
-            // would read as a solid block instead of code.
-            let mut indented = true;
+}
 
-            // The band's styles once: the store is per line, and asking it for
-            // one character at a time means walking the rope to find the line
-            // for every sample of every band.
-            let styles = doc.line_styles(line);
-            for ch in doc.line_chars(line) {
-                if offset >= max_chars {
+/// Draws one band: the runs of equal style along the line it samples.
+///
+/// Indentation is not content -- a bar at the left edge of every line would read
+/// as a solid block instead of code -- so the walk starts at the line's first
+/// character that is not whitespace, and stops where the column does.
+///
+/// The band's styles are asked for once: the store is one allocation per line,
+/// and asking it character by character would walk the rope to find the line for
+/// every sample.
+fn draws(
+    doc: &Document,
+    out: &mut Vec<Run>,
+    line: usize,
+    scale: f32,
+    max_chars: usize,
+    width: f32,
+    palette: &Palette,
+) {
+    let styles = doc.line_styles(line);
+    let mut offset = 0usize;
+    let mut run_start = 0usize;
+    let mut run_style: Style = 0;
+    let mut started = false;
+    let mut runs = 0usize;
+    let mut indented = true;
+    for ch in doc.line_chars(line) {
+        if offset >= max_chars {
+            break;
+        }
+        let style = styles.get(offset).copied().unwrap_or(0);
+        if indented && ch.is_whitespace() {
+            offset += 1;
+            continue;
+        }
+        indented = false;
+        if !started {
+            run_start = offset;
+            run_style = style;
+            started = true;
+        } else if style != run_style {
+            if push_run(out, run_start, offset, run_style, scale, width, palette) {
+                runs += 1;
+                if runs >= MAX_RUNS {
                     break;
                 }
-                let style = styles.get(offset).copied().unwrap_or(0);
-                if indented && ch.is_whitespace() {
-                    offset += 1;
-                    continue;
-                }
-                indented = false;
-                if !started {
-                    run_start = offset;
-                    run_style = style;
-                    started = true;
-                } else if style != run_style {
-                    if self.push_run(band, run_start, offset, run_style, scale, palette) {
-                        runs += 1;
-                        if runs >= MAX_RUNS {
-                            break;
-                        }
-                    }
-                    run_start = offset;
-                    run_style = style;
-                }
-                offset += 1;
             }
-            if started && runs < MAX_RUNS {
-                self.push_run(band, run_start, offset, run_style, scale, palette);
-            }
+            run_start = offset;
+            run_style = style;
         }
-        self.lines = lines;
+        offset += 1;
     }
+    if started && runs < MAX_RUNS {
+        push_run(out, run_start, offset, run_style, scale, width, palette);
+    }
+}
 
-    /// Caches one style run of a band, and says whether it was worth drawing.
-    ///
-    /// A run is clipped to the column rather than allowed to run past it: a line
-    /// longer than [`MAX_COLUMNS`] is cut at the right edge, and a rectangle
-    /// wider than the strip would paint over the text beside it.
-    fn push_run(
-        &mut self,
-        band: usize,
-        start: usize,
-        end: usize,
-        style: Style,
-        scale: f32,
-        palette: &Palette,
-    ) -> bool {
-        if start >= end {
-            return false;
-        }
-        let right = self.width - 6.0;
-        let x0 = (start as f32 * scale).min(right);
-        let x1 = (end as f32 * scale).min(right);
-        if x1 - x0 < 0.5 {
-            return false;
-        }
-        let color = mix(palette.theme.minimap_background, palette.color(style), 0.62);
-        self.runs.push(Run {
-            band: band as u16,
-            x0,
-            x1,
-            color: color.to_linear(),
-        });
-        true
+/// Caches one style run of a band, and says whether it was worth drawing.
+///
+/// A run is clipped to the column rather than allowed to run past it: a line
+/// longer than [`MAX_COLUMNS`] is cut at the right edge, and a rectangle wider
+/// than the strip would paint over the text beside it.
+fn push_run(
+    out: &mut Vec<Run>,
+    start: usize,
+    end: usize,
+    style: Style,
+    scale: f32,
+    width: f32,
+    palette: &Palette,
+) -> bool {
+    if start >= end {
+        return false;
     }
+    let right = width - 6.0;
+    let x0 = (start as f32 * scale).min(right);
+    let x1 = (end as f32 * scale).min(right);
+    if x1 - x0 < 0.5 {
+        return false;
+    }
+    let color = mix(palette.theme.minimap_background, palette.color(style), 0.62);
+    out.push(Run {
+        x0,
+        x1,
+        color: color.to_linear(),
+    });
+    true
 }
 
 impl Default for Minimap {
@@ -443,6 +536,15 @@ impl Default for Minimap {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every rectangle of the picture, with the band it was drawn in.
+    fn runs(m: &Minimap) -> Vec<(usize, Run)> {
+        m.bands
+            .iter()
+            .enumerate()
+            .flat_map(|(band, entry)| entry.runs.iter().map(move |run| (band, run.clone())))
+            .collect()
+    }
 
     #[test]
     fn hidden_minimap_takes_no_width() {
@@ -500,12 +602,53 @@ mod tests {
         let mut doc = Document::from_text("fn main() {\n    let x = 1;\n}\n");
         let mut m = Minimap::new();
         let palette = Palette::new(crate::theme::Theme::DARK);
-        m.build(&mut doc, 8, &palette);
-        let first = m.runs.len();
+        m.rebuild(&mut doc, 8, &palette);
+        let first = runs(&m).len();
         assert!(first > 0);
         // A second build of an unchanged document produces the same picture.
-        m.build(&mut doc, 8, &palette);
-        assert_eq!(m.runs.len(), first);
+        m.rebuild(&mut doc, 8, &palette);
+        assert_eq!(runs(&m).len(), first);
+    }
+
+    #[test]
+    fn a_keystroke_redraws_one_band_not_the_picture() {
+        // Five hundred bands over five hundred lines, one character typed on one
+        // of them. The picture is eighty-four pixels of thumbnail, and redrawing
+        // all of it for one line was 4.8 ms of a 6.4 ms typed frame on a hundred
+        // megabytes.
+        let mut doc = Document::from_text(&"let x = 1;\n".repeat(500));
+        let mut m = Minimap::new();
+        let palette = Palette::new(crate::theme::Theme::DARK);
+        m.refresh(&mut doc, 500, &palette);
+        assert_eq!(m.drawn, 500, "the first frame drew every band");
+        let at = doc.line_to_char(250);
+        doc.insert(at, "z");
+        m.refresh(&mut doc, 500, &palette);
+        assert_eq!(
+            m.drawn, 501,
+            "the keystroke redrew the picture rather than the band it was in"
+        );
+        // A line count that moves the grid redraws all of it, because every band
+        // then stands for a different line.
+        doc.insert(0, "\n");
+        m.refresh(&mut doc, 500, &palette);
+        assert!(m.drawn > 900, "a new first line left the picture as it was");
+    }
+
+    #[test]
+    fn a_palette_change_redraws_every_band() {
+        // The colour is mixed into the rectangle when it is drawn, and neither
+        // the revision nor the width moves when the theme does.
+        let mut doc = Document::from_text(&"let x = 1;\n".repeat(20));
+        let mut m = Minimap::new();
+        m.refresh(&mut doc, 4, &Palette::new(crate::theme::Theme::DARK));
+        assert_eq!(m.drawn, 4);
+        m.invalidate();
+        m.refresh(&mut doc, 4, &Palette::new(crate::theme::Theme::LIGHT));
+        assert_eq!(
+            m.drawn, 8,
+            "the picture kept the colours of the palette before it"
+        );
     }
 
     #[test]
@@ -520,14 +663,14 @@ mod tests {
         let palette = Palette::new(crate::theme::Theme::DARK);
         assert_eq!(wide.revision(), narrow.revision(), "the premise: same revision");
         m.refresh(&mut wide, 8, &palette);
-        let first = m.runs.clone();
+        let first = runs(&m);
         assert!(!first.is_empty());
         m.refresh(&mut narrow, 8, &palette);
         // The two files are three times as wide as each other, so the picture is
         // too: a cache that kept the first one would draw the second at the first
         // one's columns.
-        let wide_x = first.iter().map(|run| run.x1).fold(0.0f32, f32::max);
-        let narrow_x = m.runs.iter().map(|run| run.x1).fold(0.0f32, f32::max);
+        let wide_x = first.iter().map(|(_, run)| run.x1).fold(0.0f32, f32::max);
+        let narrow_x = runs(&m).iter().map(|(_, run)| run.x1).fold(0.0f32, f32::max);
         assert!(
             (wide_x - narrow_x).abs() > 1.0,
             "the second document was drawn with the first one's runs ({wide_x} vs {narrow_x})"
@@ -588,8 +731,8 @@ mod tests {
         }
         let mut m = Minimap::new();
         let palette = Palette::new(crate::theme::Theme::DARK);
-        m.build(&mut doc, 8, &palette);
-        let widest = m.runs.iter().fold(0.0f32, |w, run| w.max(run.x1));
+        m.rebuild(&mut doc, 8, &palette);
+        let widest = runs(&m).iter().fold(0.0f32, |w, (_, run)| w.max(run.x1));
         assert!(widest > 40.0, "the picture reached {widest:.1} px of 78");
     }
 
@@ -607,9 +750,9 @@ mod tests {
         }
         let mut m = Minimap::new();
         let palette = Palette::new(crate::theme::Theme::DARK);
-        m.build(&mut doc, 1, &palette);
+        m.rebuild(&mut doc, 1, &palette);
         assert!(
-            m.runs.iter().any(|run| run.x1 - run.x0 > 40.0),
+            runs(&m).iter().any(|(_, run)| run.x1 - run.x0 > 40.0),
             "the long run was cut away with the sub-pixel ones"
         );
     }
@@ -624,8 +767,9 @@ mod tests {
         let mut doc = Document::from_text(&text);
         let mut m = Minimap::new();
         let palette = Palette::new(crate::theme::Theme::DARK);
-        m.build(&mut doc, 2, &palette);
-        assert!(m.runs.iter().any(|run| run.band == 0), "the short line has no ink");
+        m.rebuild(&mut doc, 2, &palette);
+        assert!(runs(&m).iter().any(|(band, _)| *band == 0),
+            "the short line has no ink");
     }
 
     #[test]
@@ -635,13 +779,13 @@ mod tests {
         let mut doc = Document::from_text(&"a".repeat(20_000));
         let mut m = Minimap::new();
         let palette = Palette::new(crate::theme::Theme::DARK);
-        m.build(&mut doc, 4, &palette);
-        assert!(!m.runs.is_empty());
+        m.rebuild(&mut doc, 4, &palette);
+        assert!(!runs(&m).is_empty());
         let right = m.width - 6.0;
-        for run in &m.runs {
+        for (_, run) in &runs(&m) {
             assert!(run.x1 <= right + 0.001, "a run reached {} px", run.x1);
         }
-        let widest = m.runs.iter().fold(0.0f32, |w, run| w.max(run.x1));
+        let widest = runs(&m).iter().fold(0.0f32, |w, (_, run)| w.max(run.x1));
         assert!((widest - right).abs() < 0.01, "the picture stopped at {widest} px");
     }
 }
