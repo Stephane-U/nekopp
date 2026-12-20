@@ -1230,19 +1230,9 @@ fn inherit_marks(front: &EditorView, opened: &mut EditorView) {
 /// the two panes cannot lend each other a `&mut self`. The large-file box is
 /// read inside `smart::key`, which folds it into the rules, so a document over
 /// the ceiling answers an empty list without a second rule here.
-fn lit_word(
-    settings: &Settings,
-    find: (bool, bool),
-    editor: &Editor,
-) -> (nn_shared::smart::Key, Vec<std::ops::Range<usize>>) {
-    let key = nn_shared::smart::key(settings, find, editor);
-    let ranges = nn_shared::smart::occurrences(editor, &key);
-    (key, ranges)
-}
-
 /// The bracket pair one pane points at, or `None`.
 ///
-/// Free for the reason [`lit_word`] is. A document over the ceiling keeps the
+/// Free for the reason [`State::refresh_smart`] is. A document over the ceiling keeps the
 /// box's answer: the scan runs from the caret to its partner, and a partner
 /// twenty thousand lines away is a pass nobody asked this frame for.
 fn lit_brace(settings: &Settings, editor: &Editor) -> Option<(usize, usize)> {
@@ -7055,16 +7045,23 @@ impl State {
     /// nothing about the other. The terminal asks its two panes the same way.
     fn refresh_smart(&mut self) {
         let find = self.find_rules();
-        let (key, ranges) = lit_word(&self.settings, find, &self.tabs[self.active].editor);
+        // The key first, the scan only if it moved. `occurrences` copies the
+        // document and walks it, and the cache below is what makes a redraw pay
+        // for it once per word rather than once per frame -- which it did not,
+        // because the scan ran before the comparison it exists to skip: every
+        // keystroke, caret move and mouse wake scanned the whole file.
+        let key = nn_shared::smart::key(&self.settings, find, &self.tabs[self.active].editor);
         if (self.active, key.clone()) != self.smart_key {
+            let ranges = nn_shared::smart::occurrences(&self.tabs[self.active].editor, &key);
             self.smart_key = (self.active, key);
             self.view.set_smart(ranges);
         }
         let Some(other) = &mut self.other else {
             return;
         };
-        let (key, ranges) = lit_word(&self.settings, find, &other.tabs[other.active].editor);
+        let key = nn_shared::smart::key(&self.settings, find, &other.tabs[other.active].editor);
         if (other.active, key.clone()) != other.smart_key {
+            let ranges = nn_shared::smart::occurrences(&other.tabs[other.active].editor, &key);
             other.smart_key = (other.active, key);
             other.view.set_smart(ranges);
         }

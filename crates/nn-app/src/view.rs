@@ -103,6 +103,14 @@ use crate::theme::{Theme, ToGpu};
 /// whole is set. What the choice changes is where the row is placed and which edge
 /// the caret and the pointer are measured from -- so pressing RTL on a Latin file
 /// right-aligns it and does not reverse its letters.
+/// How many characters of a line the direction probe is shown.
+///
+/// The paragraph level comes from the first strong character, and a line whose
+/// first five hundred characters hold none is left to right by the algorithm's
+/// own default -- so this is generous by an order of magnitude, and it is what
+/// keeps the probe's cost off the length of the line.
+const PROBE_CHARS: usize = 512;
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum TextDirection {
     /// Left to right, which every document is until one says otherwise.
@@ -132,13 +140,23 @@ impl TextDirection {
     /// implementation has to be kept in step with the shaper. A line with no
     /// strong character at all is left to right, which is the algorithm's own
     /// default.
+    ///
+    /// Only the head of the line is offered to the shaper. The answer is decided
+    /// by the first strong character, so a probe stops being useful after a few
+    /// hundred of them; handing it the whole line instead meant that opening a
+    /// 20 MB single-line file shaped 20 M characters, with cosmic-text's glyph
+    /// data behind each one -- 4 GB of transient allocation to learn one `bool`.
     pub fn of_line(font_system: &mut FontSystem, line: &str) -> Self {
+        let head = match line.char_indices().nth(PROBE_CHARS) {
+            Some((at, _)) => &line[..at],
+            None => line,
+        };
         let mut buffer = Buffer::new_empty(Metrics::new(15.0, 20.0));
         buffer.set_size(None, None);
         buffer.set_text(
-            line,
+            head,
             &Attrs::new().family(Family::Monospace),
-            shaping_for(line),
+            shaping_for(head),
             None,
         );
         buffer.shape_until_scroll(font_system, false);
@@ -2753,7 +2771,15 @@ impl EditorView {
         let current = self.theme.match_current.to_linear();
 
         for row in &self.rows {
-            for m in &self.matches {
+            // Find All of a common word in a large file is hundreds of
+            // thousands of ranges, and this pass draws a handful per row: the
+            // walk starts at the row's place in the list and stops at the first
+            // entry past it, as the three passes above already do. Without it
+            // every visible row scanned every match, every frame.
+            for m in &self.matches[first_touching(&self.matches, row.start)..] {
+                if m.start >= row.end {
+                    break;
+                }
                 let start = m.start.max(row.start);
                 let end = m.end.min(row.end);
                 if start >= end {
@@ -4105,6 +4131,34 @@ mod tests {
         );
         set.tables.push(table);
         Palette::styled(Theme::default(), &set, "Rust").with_faces(&crate::fonts::font_system())
+    }
+
+    #[test]
+    fn the_direction_probe_reads_the_head_of_a_very_long_line() {
+        // One-line files are where this used to cost: the probe was handed the
+        // whole line, so a 20 MB single-line file shaped 20 M characters to
+        // learn one `bool` -- 4 GB of transient allocation before the first
+        // frame. The answer only depends on the head, and it still does for a
+        // line whose head is Hebrew.
+        let mut font_system = crate::fonts::font_system();
+        let latin = format!("fn main() {{ {} }}", "x".repeat(2 * 1024 * 1024));
+        assert_eq!(
+            TextDirection::of_line(&mut font_system, &latin),
+            TextDirection::Ltr
+        );
+        let hebrew = format!("שלום {}", "x".repeat(2 * 1024 * 1024));
+        assert_eq!(
+            TextDirection::of_line(&mut font_system, &hebrew),
+            TextDirection::Rtl,
+            "a right-to-left head is still right to left"
+        );
+        // And a line with no strong character in its head is the algorithm's
+        // own default, which is what the cap has to preserve.
+        let digits = "1 2 3 ".repeat(1000);
+        assert_eq!(
+            TextDirection::of_line(&mut font_system, &digits),
+            TextDirection::Ltr
+        );
     }
 
     #[test]

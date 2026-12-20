@@ -28,6 +28,34 @@
 use crate::document::Document;
 use crate::lexer::{LexState, Lexer};
 
+/// The most characters of one line the highlighter reads.
+///
+/// A line is the unit a lexer works in, and its cost is the line's length: a
+/// `Vec<char>` of it, a style per character, rules run over it. For ordinary
+/// text that is a few hundred bytes. For a file that is *one* line -- a minified
+/// bundle, a JSON dump, a CSV export -- it is the whole document, and the work
+/// lands on the frame that opens the tab: opening a 20 MB single-line file cost
+/// a `Vec<char>` of 20 M characters and coloured all of them, though the pane
+/// shows eighty at a time.
+///
+/// Sixty-four thousand characters is a screenful a thousand times over. Past it
+/// a line is coloured at its head and plain after, which is what the large-file
+/// ceiling already does to a whole document: the colour is a reading aid, and
+/// nobody reads a minified file by its colours.
+const MAX_LINE_CHARS: usize = 64 * 1024;
+
+/// The text of one line to lex, or `None` when it is past [`MAX_LINE_CHARS`].
+///
+/// A line over the ceiling is left exactly as it is and the lexer state does not
+/// move, which is the whole rule: colouring its head and stopping mid-token would
+/// hand the next line a state the truncated text invented -- one unclosed quote
+/// at the top of a minified file would paint every line below it as a string.
+/// Plain and honest beats coloured and wrong, and the lines a reader actually
+/// reads are nowhere near the ceiling.
+fn lexable_line(doc: &Document, line: usize) -> Option<String> {
+    (doc.line_len(line) <= MAX_LINE_CHARS).then(|| doc.line(line))
+}
+
 /// Applies a lexer to a document.
 pub struct Highlighter {
     lexer: Box<dyn Lexer>,
@@ -85,10 +113,11 @@ impl Highlighter {
         let mut state = LexState::from_u8(doc.lex_state(line));
         while line < end {
             doc.set_lex_state(line, state.to_u8());
-            let text = doc.line(line);
-            let (styles, next) = self.lexer.lex_line(&text, state);
-            doc.set_line_styles(line, &styles);
-            state = next;
+            if let Some(text) = lexable_line(doc, line) {
+                let (styles, next) = self.lexer.lex_line(&text, state);
+                doc.set_line_styles(line, &styles);
+                state = next;
+            }
             line += 1;
         }
         if line < total {
@@ -109,10 +138,11 @@ impl Highlighter {
         let mut state = LexState::from_u8(doc.lex_state(line));
 
         while line < total {
-            let text = doc.line(line);
-            let (styles, next) = self.lexer.lex_line(&text, state);
-            doc.set_line_styles(line, &styles);
-            state = next;
+            if let Some(text) = lexable_line(doc, line) {
+                let (styles, next) = self.lexer.lex_line(&text, state);
+                doc.set_line_styles(line, &styles);
+                state = next;
+            }
             line += 1;
 
             if line >= total {
@@ -149,6 +179,31 @@ mod tests {
 
     fn styles_of(doc: &Document, line: usize) -> Vec<u8> {
         doc.line_styles(line).to_vec()
+    }
+
+    #[test]
+    fn a_line_past_the_ceiling_is_left_plain_and_the_state_does_not_move() {
+        // The one-line file that cost 4 GB at open: a minified bundle, a JSON
+        // dump. Colouring it is worthless and, done by truncating, actively
+        // wrong -- an unclosed quote in the head would paint every line below
+        // it as a string. So the line is skipped whole.
+        let long = format!("\"{}\"", "x".repeat(MAX_LINE_CHARS + 10));
+        let mut d = doc(&format!("{long}\nfn after() {{}}\n"));
+        highlighter().highlight_lines(&mut d, 0, 2);
+        assert_eq!(styles_of(&d, 0)[0], style::DEFAULT, "the long line was coloured");
+        assert_eq!(styles_of(&d, 0)[MAX_LINE_CHARS], style::DEFAULT);
+        // The line after it is untouched by the skip: a keyword, not a string.
+        assert_eq!(styles_of(&d, 1)[0], style::KEYWORD, "{:?}", styles_of(&d, 1));
+    }
+
+    #[test]
+    fn a_line_at_the_ceiling_is_still_coloured() {
+        // The ceiling is inclusive, so ordinary long lines -- a wrapped
+        // paragraph, a generated table -- keep their colours.
+        let line = format!("\"{}\"", "x".repeat(MAX_LINE_CHARS - 2));
+        let mut d = doc(&line);
+        highlighter().highlight_lines(&mut d, 0, 1);
+        assert_eq!(styles_of(&d, 0)[0], style::STRING);
     }
 
     #[test]

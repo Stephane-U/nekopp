@@ -3953,7 +3953,12 @@ The two large-file rows are the manual's Performance page, which Notepad++ added
 in v8.4.7 after quietly turning highlighting off above 200 MB for years. This
 editor never had the quiet part: past sixteen million characters a document is
 not highlighted and not folded, and the status bar says `LARGE` so that a reader
-knows why. That constant is a preference now. The switch is the page's `Enable
+knows why. A single line has a ceiling of its own, sixty-four thousand
+characters, and a line past it is left plain even in a document well under the
+large-file size: a minified bundle or a JSON dump is one line, and colouring it
+would mean colouring the whole file while the pane shows eighty characters of
+it. The state the lexer carries is not moved by such a line either, so the lines
+below it keep the colours their own text earns. That constant is a preference now. The switch is the page's `Enable
 Large File Restriction`, and the size is its `Define Large File Size`, in
 megabytes, one to four thousand and ninety-six -- a ceiling nobody can reach is
 the switch turned off with extra steps. The default stays sixteen rather than the
