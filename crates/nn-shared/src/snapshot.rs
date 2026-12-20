@@ -276,6 +276,31 @@ impl Snapshot {
         Self::write_buffer_in(&dir, &Self::file_name(index), text)
     }
 
+    /// Writes a document as the snapshot of the buffer at `index`.
+    ///
+    /// The document streams itself into the file rather than being copied into a
+    /// `String` first: at 200 MB that copy was 200 MB of memory and 64 ms of the
+    /// frame, every tick, for a file the tick was about to write anyway.
+    pub fn write_document(index: usize, doc: &nn_core::Document) -> std::io::Result<()> {
+        let Some(dir) = Self::dir() else {
+            return Ok(());
+        };
+        Self::write_document_in(&dir, &Self::file_name(index), doc)
+    }
+
+    /// Writes a document into `dir`, for the round trip to be tested without
+    /// touching the user's own directory.
+    pub fn write_document_in(
+        dir: &Path,
+        file: &str,
+        doc: &nn_core::Document,
+    ) -> std::io::Result<()> {
+        std::fs::create_dir_all(dir)?;
+        nn_core::paths::write_atomic_with(&dir.join(file), |out| {
+            doc.write_with_eol(nn_core::eol::EolMode::Lf, out)
+        })
+    }
+
     /// Reads back the text written by `write_buffer`.
     pub fn read_buffer(file: &str) -> std::io::Result<String> {
         let dir = Self::dir().ok_or_else(|| {
@@ -571,6 +596,28 @@ mod tests {
         let text = "fn main() {\n    println!(\"hi\");\n}\n";
         Snapshot::write_buffer_in(&dir, &Snapshot::file_name(3), text).unwrap();
         assert_eq!(Snapshot::read_buffer_in(&dir, &Snapshot::file_name(3)).unwrap(), text);
+    }
+
+    #[test]
+    fn a_document_streamed_into_the_directory_reads_back_byte_for_byte() {
+        // The same file the string path writes, written a rope chunk at a time:
+        // a document that streams itself is a snapshot of a document, not a
+        // document that happens to fit in one `String`.
+        let dir = temp_dir("streamed");
+        let text = "fn main() {\n    println!(\"hi\");\n}\n\n\ttrailing tab\n";
+        let doc = nn_core::Document::from_text(text);
+        Snapshot::write_document_in(&dir, &Snapshot::file_name(1), &doc).unwrap();
+        assert_eq!(
+            Snapshot::read_buffer_in(&dir, &Snapshot::file_name(1)).unwrap(),
+            text
+        );
+        // A document with no final terminator keeps its last line.
+        let doc = nn_core::Document::from_text("one\ntwo");
+        Snapshot::write_document_in(&dir, &Snapshot::file_name(2), &doc).unwrap();
+        assert_eq!(
+            Snapshot::read_buffer_in(&dir, &Snapshot::file_name(2)).unwrap(),
+            "one\ntwo"
+        );
     }
 
     #[test]

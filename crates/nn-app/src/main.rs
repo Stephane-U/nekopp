@@ -4361,7 +4361,7 @@ impl State {
                 continue;
             }
             let index = entries.len();
-            if Snapshot::write_buffer(index, &tab.editor.doc.text()).is_err() {
+            if Snapshot::write_document(index, &tab.editor.doc).is_err() {
                 // A buffer that could not be written is not a buffer that is not
                 // there: the recovery set is incomplete, and the caller is told
                 // so rather than being handed a manifest that says otherwise.

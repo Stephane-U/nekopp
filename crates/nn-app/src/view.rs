@@ -552,7 +552,14 @@ impl LineCache {
         revalidate: bool,
     ) {
         let (start, end) = span;
-        let styles = &doc.styles()[start..end];
+        // The row's styles come from the line they belong to: the store is one
+        // boxed line per line, so this is a borrow of that line rather than a
+        // slice of a document-wide array.
+        let line_start = doc.line_to_char(line);
+        let styles = doc.style_slice(
+            line,
+            start.saturating_sub(line_start)..end.saturating_sub(line_start),
+        );
 
         if let Some(cached) = self.lines.get(&(line, segment)) {
             // A cached window and a cached span both have to be the ones being

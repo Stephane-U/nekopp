@@ -354,7 +354,6 @@ impl Minimap {
         // Taken out so the run list can be pushed to while the bands are read.
         let lines = std::mem::take(&mut self.lines);
         for (band, &line) in lines.iter().enumerate() {
-            let start = doc.line_to_char(line);
             let mut offset = 0usize;
             let mut run_start = 0usize;
             let mut run_style: Style = 0;
@@ -364,11 +363,15 @@ impl Minimap {
             // would read as a solid block instead of code.
             let mut indented = true;
 
+            // The band's styles once: the store is per line, and asking it for
+            // one character at a time means walking the rope to find the line
+            // for every sample of every band.
+            let styles = doc.line_styles(line);
             for ch in doc.line_chars(line) {
                 if offset >= max_chars {
                     break;
                 }
-                let style = doc.style_at(start + offset);
+                let style = styles.get(offset).copied().unwrap_or(0);
                 if indented && ch.is_whitespace() {
                     offset += 1;
                     continue;

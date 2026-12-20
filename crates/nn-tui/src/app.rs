@@ -1709,7 +1709,7 @@ impl App {
                 continue;
             }
             let index = entries.len();
-            if nn_shared::snapshot::Snapshot::write_buffer(index, &tab.editor.doc.text()).is_err() {
+            if nn_shared::snapshot::Snapshot::write_document(index, &tab.editor.doc).is_err() {
                 // A buffer that could not be written makes the whole set
                 // incomplete, and an incomplete set is said rather than left to
                 // look like a manifest of everything.
@@ -8965,6 +8965,10 @@ impl App {
         // so it answer below both.
         let banded = self.settings.current_line == CurrentLine::Highlight
             && line == tab.editor.caret_line();
+        // The line's styles once, rather than a lookup per character: the store
+        // is per line, and asking it for one character means walking the rope to
+        // find which line that character is on.
+        let styles = tab.editor.doc.line_styles(line);
         for (index, ch) in tab.editor.doc.line_chars(line).enumerate() {
             if ch == '\n' || ch == '\r' {
                 break;
@@ -9021,7 +9025,7 @@ impl App {
                 // because a cell has one background for text a mark stands on
                 // and the ink has to stay the language's: the window draws the
                 // same rectangle in the same colour behind the same characters.
-                let tone = palette::tone(tab.editor.doc.style_at(char_index));
+                let tone = palette::tone(styles.get(index).copied().unwrap_or(0));
                 if lit_here || plugin_here {
                     tone.lit()
                 } else if banded {

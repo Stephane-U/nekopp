@@ -240,6 +240,44 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     write_and_rename(&temp, &target, bytes, None)
 }
 
+/// Writes a file atomically from something that writes into it.
+///
+/// The same promise as [`write_atomic`] -- the old file or the new one, never
+/// half of one -- without the whole contents having to exist as one slice first.
+/// A document that streams its chunks into the file never builds the `String`
+/// the editor would otherwise copy it into: on a 200 MB buffer that copy was
+/// 200 MB of memory and 64 ms of the frame that made it.
+pub fn write_atomic_with<F>(path: &Path, write: F) -> std::io::Result<()>
+where
+    F: FnOnce(&mut std::fs::File) -> std::io::Result<()>,
+{
+    if has_other_names(path) {
+        let mut file = std::fs::File::create(path)?;
+        return write(&mut file).and_then(|()| file.sync_all());
+    }
+    let target = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let dir = target
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from("."));
+    let _ = std::fs::create_dir_all(&dir);
+    let permissions = std::fs::metadata(&target).ok().map(|meta| meta.permissions());
+    let temp = temp_path(&dir, &target);
+    let mut file = std::fs::File::create(&temp)?;
+    let written = write(&mut file)
+        .and_then(|()| file.sync_all())
+        .and_then(|()| match &permissions {
+            Some(permissions) => std::fs::set_permissions(&temp, permissions.clone()),
+            None => Ok(()),
+        })
+        .and_then(|()| std::fs::rename(&temp, &target));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&temp);
+    }
+    drop(file);
+    written
+}
+
 /// A sibling name nothing else is using, in the same directory as `target`.
 ///
 /// The same directory because a rename can only be atomic within one file system,

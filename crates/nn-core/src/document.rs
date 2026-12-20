@@ -27,6 +27,7 @@
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use ropey::{Rope, RopeBuilder};
@@ -128,11 +129,40 @@ pub const fn is_fold_white(level: FoldLevel) -> bool {
     level & FOLD_LEVEL_WHITEFLAG != 0
 }
 
+/// What an edit must not lose: the styles either side of it.
+///
+/// Built by [`Document::take_styles`] before the text moves and put back by
+/// [`Document::graft_styles`] after, because the lines in between are replaced
+/// text and the two ends are not.
+struct CarriedStyles {
+    /// The line the edit starts on, in the document as it was.
+    start_line: usize,
+    /// How far into that line the edit starts.
+    start_col: usize,
+    /// The styled lines the edit covered, in order.
+    old: Vec<Arc<[Style]>>,
+    /// How many of the last old line's styles are the tail the edit keeps.
+    tail_len: usize,
+}
+
 /// An open text buffer.
 #[derive(Debug, Clone)]
 pub struct Document {
     rope: Rope,
-    styles: Vec<Style>,
+    /// Every character's style, one boxed line at a time.
+    ///
+    /// One `Vec<Style>` for the whole document made every edit move every byte
+    /// after it, and an edit is the one thing an editor does most: a keystroke
+    /// at the top of a 200 MB file memmoved 200 MB, measured at 19.6 ms, and the
+    /// same keystroke at the end of the file was 22 us. A line's styles live
+    /// with its line, so a keystroke rewrites one line (a byte or two of copy)
+    /// and only an edit that adds or removes a *line* moves this index -- the
+    /// same trade the per-line arrays beside it already make.
+    ///
+    /// `styles.len()` is the line count and `styles[line].len()` is that line's
+    /// length without its terminator, both kept by [`Document::graft_styles`]
+    /// and the arrays it is built beside.
+    styles: Vec<Arc<[Style]>>,
     fold_levels: Vec<FoldLevel>,
     markers: Vec<Marker>,
     lex_states: Vec<u8>,
@@ -163,6 +193,19 @@ pub struct Document {
     row_of: Vec<usize>,
     /// Per line: how many rows it occupies once wrapped. Empty means one.
     row_count: Vec<u16>,
+    /// The row starts of the long lines, kept from the last rebuild.
+    ///
+    /// A rebuild walks every line whether or not the edit touched it -- that
+    /// walk is cheap -- but the Unicode line-breaking pass over every line past
+    /// the width is not: on a 20 MB file of paragraphs it was 564 ms per
+    /// keystroke, and every one of those breaks was recomputed for a line the
+    /// keystroke had not moved. Only lines past the width have an entry, so the
+    /// common file pays nothing for this being here.
+    ///
+    /// The length is stored beside the breaks because a line that grew past the
+    /// width is the one case a rebuild cannot tell from the outside; the lines
+    /// an edit replaced are dropped by index in `splice_lines`.
+    wrap_cache: std::collections::HashMap<usize, (u32, Box<[u32]>)>,
     /// Per line: its length in characters, excluding the terminator. Kept here
     /// because wrapping needs every line's length and reaching into the rope for
     /// each one is a tree descent.
@@ -233,7 +276,6 @@ impl Document {
 
     /// The one constructor: every field the text decides, from a rope.
     fn from_rope(rope: Rope, encoding: Encoding, eol: EolMode) -> Self {
-        let chars = rope.len_chars();
         let lines = rope.len_lines();
         let line_lens: Vec<u32> = (0..lines)
             .map(|line| {
@@ -245,9 +287,13 @@ impl Document {
                 len as u32
             })
             .collect();
+        let styles: Vec<Arc<[Style]>> = line_lens
+            .iter()
+            .map(|&len| Arc::from(vec![STYLE_DEFAULT; len as usize]))
+            .collect();
         Self {
             rope,
-            styles: vec![STYLE_DEFAULT; chars],
+            styles,
             fold_levels: vec![FOLD_LEVEL_BASE; lines],
             markers: vec![0; lines],
             lex_states: vec![0; lines],
@@ -257,6 +303,7 @@ impl Document {
             rows: Vec::new(),
             row_of: Vec::new(),
             row_count: Vec::new(),
+            wrap_cache: std::collections::HashMap::new(),
             line_lens,
             wrap_cols: 0,
             wrap: None,
@@ -563,6 +610,42 @@ impl Document {
         self.rope.slice(..chars.min(self.len_chars())).to_string()
     }
 
+    /// Writes the document with `eol` terminators, a rope chunk at a time.
+    ///
+    /// The same bytes [`Document::text_with_eol`] returns, without the string
+    /// they would be returned in: a snapshot of a 200 MB buffer used to be a
+    /// 200 MB copy, and the copy was the expensive half of writing it.
+    pub fn write_with_eol(
+        &self,
+        eol: EolMode,
+        out: &mut impl std::io::Write,
+    ) -> std::io::Result<()> {
+        // A rope chunk is small, and a syscall per chunk turned a 200 MB
+        // snapshot into 850 ms of writes against 140 ms for the same bytes in
+        // one call. One buffered writer puts the bytes back in megabytes.
+        use std::io::Write;
+        let mut out = std::io::BufWriter::with_capacity(1024 * 1024, out);
+        if eol == EolMode::Lf {
+            for chunk in self.rope.chunks() {
+                out.write_all(chunk.as_bytes())?;
+            }
+            return out.flush();
+        }
+        let mut buffer = String::with_capacity(64 * 1024);
+        for chunk in self.rope.chunks() {
+            buffer.clear();
+            for c in chunk.chars() {
+                if c == '\n' {
+                    buffer.push_str(eol.as_str());
+                } else {
+                    buffer.push(c);
+                }
+            }
+            out.write_all(buffer.as_bytes())?;
+        }
+        out.flush()
+    }
+
     /// The whole document written with `eol` terminators.
     pub fn text_with_eol(&self, eol: EolMode) -> String {
         if eol == EolMode::Lf {
@@ -592,14 +675,18 @@ impl Document {
         }
         let char_idx = char_idx.min(self.rope.len_chars());
         let start_line = self.rope.char_to_line(char_idx);
-        let added = text.bytes().filter(|&b| b == b'\n').count();
-        let chars = text.chars().count();
+        // The styles of the lines the edit lands on, taken before the text
+        // moves: what the edit does not cover is the head of the first line and
+        // the tail of the last, and both have to come back byte for byte.
+        let carried = self.take_styles(char_idx, char_idx);
+        let before = self.rope.len_lines();
         self.rope.insert(char_idx, text);
-        self.styles.splice(
-            char_idx..char_idx,
-            std::iter::repeat_n(STYLE_DEFAULT, chars),
-        );
-        self.splice_lines(start_line, 1, added + 1);
+        // How many lines the text brought is the rope's answer, not a count of
+        // `\n`: a form feed ends a line too, and counting one kind of break made
+        // the per-line arrays disagree with the text over the other.
+        let lines = self.rope.len_lines() - before + 1;
+        self.splice_lines(start_line, 1, lines);
+        self.graft_styles(carried, lines);
         self.touch();
     }
 
@@ -615,9 +702,10 @@ impl Document {
         }
         let start_line = self.rope.char_to_line(start);
         let end_line = self.rope.char_to_line(end);
+        let carried = self.take_styles(start, end);
         self.rope.remove(start..end);
-        self.styles.splice(start..end, std::iter::empty());
         self.splice_lines(start_line, end_line - start_line + 1, 1);
+        self.graft_styles(carried, 1);
         self.touch();
     }
 
@@ -634,20 +722,22 @@ impl Document {
         }
         let start_line = self.rope.char_to_line(start);
         let end_line = self.rope.char_to_line(end);
-        let added = text.bytes().filter(|&b| b == b'\n').count();
-        let chars = text.chars().count();
+        let carried = self.take_styles(start, end);
+        let before = self.rope.len_lines();
+        let removed_lines = end_line - start_line + 1;
         self.rope.remove(start..end);
         self.rope.insert(start, text);
-        self.styles
-            .splice(start..end, std::iter::repeat_n(STYLE_DEFAULT, chars));
-        self.splice_lines(start_line, end_line - start_line + 1, added + 1);
+        // The rope decides how many lines the new text made, the same way it
+        // decides it for an insert: a break is not always a newline.
+        let lines = self.rope.len_lines() + removed_lines - before;
+        self.splice_lines(start_line, removed_lines, lines);
+        self.graft_styles(carried, lines);
         self.touch();
     }
 
     /// Replaces the entire contents, resetting all per-character state.
     pub fn set_text(&mut self, text: &str) {
         self.rope = Rope::from_str(text);
-        self.styles = vec![STYLE_DEFAULT; self.rope.len_chars()];
         self.fold_levels = vec![FOLD_LEVEL_BASE; self.rope.len_lines()];
         self.markers = vec![0; self.rope.len_lines()];
         self.lex_states = vec![0; self.rope.len_lines()];
@@ -657,7 +747,12 @@ impl Document {
         let line_lens: Vec<u32> = (0..self.rope.len_lines())
             .map(|line| self.line_range(line).len() as u32)
             .collect();
+        self.styles = line_lens
+            .iter()
+            .map(|&len| Arc::from(vec![STYLE_DEFAULT; len as usize]))
+            .collect();
         self.line_lens = line_lens;
+        self.wrap_cache.clear();
         self.rows_dirty = true;
         self.touch();
     }
@@ -680,10 +775,19 @@ impl Document {
     pub fn mirror_from(&mut self, other: &Document) {
         self.rope = other.rope.clone();
         self.styles.clone_from(&other.styles);
+        debug_assert_eq!(self.styles.len(), self.rope.len_lines());
         self.lex_states.clone_from(&other.lex_states);
         self.fold_levels.clone_from(&other.fold_levels);
         self.fold_depths.clone_from(&other.fold_depths);
         self.line_lens.clone_from(&other.line_lens);
+        // The breaks are worth copying only when both panes wrap at the same
+        // width: a line's breaks are a function of the text and that width, and
+        // the twin pane is often a different one.
+        if self.wrap_cols == other.wrap_cols {
+            self.wrap_cache.clone_from(&other.wrap_cache);
+        } else {
+            self.wrap_cache.clear();
+        }
         self.rows_dirty = true;
         self.folded.resize(self.fold_levels.len(), false);
         for line in 0..self.folded.len() {
@@ -768,6 +872,7 @@ impl Document {
         }
         self.line_lens
             .splice(at..at + remove, std::iter::repeat_n(0, insert));
+        self.forget_wrap_breaks(at, remove, insert);
         self.rows_dirty = true;
         self.sync_line_arrays();
         // Only the lines the edit touched can have changed length.
@@ -775,6 +880,41 @@ impl Document {
         for line in at..end {
             self.line_lens[line] = self.line_range(line).len() as u32;
         }
+    }
+
+    /// Drops the cached breaks of the lines an edit replaced, and moves the rest.
+    ///
+    /// A line keeps its breaks across an edit it was not part of -- that is the
+    /// whole point of the cache -- so the entries above the edit stay where they
+    /// are, the ones below move with their lines, and only the replaced range is
+    /// forgotten. Typing inserts no line, so the common keystroke is one removal.
+    fn forget_wrap_breaks(&mut self, at: usize, remove: usize, insert: usize) {
+        if self.wrap_cache.is_empty() {
+            return;
+        }
+        let delta = insert as isize - remove as isize;
+        if delta == 0 {
+            // The same number of lines came back: only the replaced ones can
+            // have different text, and they are named by index.
+            for line in at..at + insert {
+                self.wrap_cache.remove(&line);
+            }
+            return;
+        }
+        let after = at + remove;
+        self.wrap_cache = self
+            .wrap_cache
+            .drain()
+            .filter_map(|(line, entry)| {
+                if line < at {
+                    Some((line, entry))
+                } else if line >= after {
+                    Some(((line as isize + delta) as usize, entry))
+                } else {
+                    None
+                }
+            })
+            .collect();
     }
 
     /// Forces the per-line arrays to match the rope's line count.
@@ -786,39 +926,190 @@ impl Document {
         self.line_lens.resize(want, 0);
         self.folded.resize(want, false);
         self.fold_depths.resize(want, 0);
-        debug_assert_eq!(self.styles.len(), self.rope.len_chars());
     }
 
     // ---- per-character style --------------------------------------------
 
+    /// The styles of the lines an edit is about to land on.
+    ///
+    /// The head of the first line and the tail of the last are the styles the
+    /// edit does not cover, and only they have to survive it: everything between
+    /// them is replaced text, and replaced text starts unstyled. Taken before the
+    /// rope moves, because the lines are about to be different ones.
+    fn take_styles(&self, start: usize, end: usize) -> CarriedStyles {
+        let chars = self.rope.len_chars();
+        let start = start.min(chars);
+        let end = end.min(chars);
+        let start_line = self.rope.char_to_line(start);
+        let end_line = self.rope.char_to_line(end);
+        let start_col = start - self.rope.line_to_char(start_line);
+        let end_col = end - self.rope.line_to_char(end_line);
+        // `Arc::clone`, not a copy of the bytes: the lines the edit does not
+        // change are the lines the document already has, and a keystroke should
+        // not copy a coloured line to find out that it is keeping it.
+        let old: Vec<Arc<[Style]>> = (start_line..=end_line)
+            .map(|line| {
+                self.styles
+                    .get(line)
+                    .map_or_else(|| Arc::from(Vec::new()), Arc::clone)
+            })
+            .collect();
+        let tail_len = old
+            .last()
+            .map_or(0, |styles| styles.len().saturating_sub(end_col));
+        CarriedStyles {
+            start_line,
+            start_col,
+            old,
+            tail_len,
+        }
+    }
+
+    /// Puts the carried styles back over the lines the edit made.
+    ///
+    /// `lines` is how many lines the edited region now spans. The first takes
+    /// the head, the last takes the tail, and everything the edit inserted is
+    /// unstyled -- which is what a fresh character is until the lexer colours
+    /// it.
+    fn graft_styles(&mut self, carried: CarriedStyles, lines: usize) {
+        let CarriedStyles {
+            start_line,
+            start_col,
+            old,
+            tail_len,
+        } = carried;
+        let lines = lines.min(
+            self.line_lens
+                .len()
+                .saturating_sub(start_line)
+                .max(1),
+        );
+        let mut fresh: Vec<Vec<Style>> = Vec::with_capacity(lines);
+        for line in start_line..start_line + lines {
+            let len = self.line_lens.get(line).copied().unwrap_or(0) as usize;
+            fresh.push(vec![STYLE_DEFAULT; len]);
+        }
+        // The head: the first old line's styles before the edit, where the new
+        // first line is still long enough to hold them.
+        if let (Some(first), Some(dst)) = (old.first(), fresh.first_mut()) {
+            let n = start_col.min(first.len()).min(dst.len());
+            dst[..n].copy_from_slice(&first[..n]);
+        }
+        // The tail: the last old line's styles after the edit, at the end of the
+        // last line the edit made, because that is where that text sits now.
+        if let (Some(last_old), Some(dst)) = (old.last(), fresh.last_mut()) {
+            let tail = &last_old[last_old.len().saturating_sub(tail_len)..];
+            let take = tail.len().min(dst.len());
+            let at = dst.len() - take;
+            dst[at..].copy_from_slice(&tail[tail.len() - take..]);
+        }
+        // The lines the edit replaced lose their old chunks; the fresh ones take
+        // their place, and `splice` moves the rest of the index.
+        let end = (start_line + old.len()).min(self.styles.len());
+        self.styles.splice(start_line..end, fresh.into_iter().map(Arc::from));
+        debug_assert_eq!(self.styles.len(), self.rope.len_lines());
+    }
+
+    /// The styles of `line`, made writable, copying the line first if another
+    /// document still holds it.
+    ///
+    /// The chunks are shared between a document and its twin pane, so a keystroke
+    /// in one of them has to leave the other's picture alone. Copying one line is
+    /// what that costs: a split view stops doubling the style array in memory and
+    /// stops copying it per keystroke, and only the line being coloured is copied.
+    fn styles_mut(&mut self, line: usize) -> Option<&mut [Style]> {
+        let chunk = self.styles.get_mut(line)?;
+        if Arc::get_mut(chunk).is_none() {
+            *chunk = Arc::from(chunk.to_vec());
+        }
+        Arc::get_mut(chunk)
+    }
+
     /// The style of the character at `char_idx`.
     pub fn style_at(&self, char_idx: usize) -> Style {
-        self.styles.get(char_idx).copied().unwrap_or(STYLE_DEFAULT)
+        let chars = self.rope.len_chars();
+        if char_idx >= chars {
+            return STYLE_DEFAULT;
+        }
+        let line = self.rope.char_to_line(char_idx);
+        let column = char_idx - self.rope.line_to_char(line);
+        self.styles
+            .get(line)
+            .and_then(|styles| styles.get(column))
+            .copied()
+            .unwrap_or(STYLE_DEFAULT)
     }
 
     /// Sets the style of the character at `char_idx`.
     pub fn set_style_at(&mut self, char_idx: usize, style: Style) {
-        if let Some(slot) = self.styles.get_mut(char_idx) {
-            if *slot != style {
+        if char_idx >= self.rope.len_chars() {
+            return;
+        }
+        let line = self.rope.char_to_line(char_idx);
+        let column = char_idx - self.rope.line_to_char(line);
+        let changed = self
+            .styles_mut(line)
+            .and_then(|styles| styles.get_mut(column))
+            .is_some_and(|slot| {
+                let moved = *slot != style;
                 *slot = style;
-                self.revision = self.revision.wrapping_add(1);
-            }
+                moved
+            });
+        if changed {
+            self.revision = self.revision.wrapping_add(1);
         }
     }
 
     /// Sets the style of every character in `range`.
     pub fn set_style_range(&mut self, range: Range<usize>, style: Style) {
-        let end = range.end.min(self.styles.len());
-        if range.start < end {
-            self.styles[range.start..end].fill(style);
-            self.revision = self.revision.wrapping_add(1);
+        let chars = self.rope.len_chars();
+        let start = range.start.min(chars);
+        let end = range.end.min(chars);
+        if start >= end {
+            return;
         }
+        // One line at a time: the store is per line, and a range that spans
+        // several of them is filled line by line. The range counts characters
+        // and a line's styles stop where its terminator starts, so each line is
+        // clipped to its own characters rather than to the range's length.
+        let mut line = self.rope.char_to_line(start);
+        while self.styles.get(line).is_some() {
+            let line_start = self.rope.line_to_char(line);
+            let Some(styles) = self.styles_mut(line) else {
+                break;
+            };
+            let from = start.saturating_sub(line_start).min(styles.len());
+            let to = end.saturating_sub(line_start).min(styles.len());
+            if from < to {
+                styles[from..to].fill(style);
+            }
+            // The range ended inside this line, or in the terminator that ends
+            // it: either way there is nothing on the next one.
+            if end <= line_start + styles.len() {
+                break;
+            }
+            line += 1;
+        }
+        self.revision = self.revision.wrapping_add(1);
     }
 
     /// The styles of `line`'s characters, excluding its terminator.
     pub fn line_styles(&self, line: usize) -> &[Style] {
-        let r = self.line_range(line);
-        &self.styles[r.start..r.end]
+        match self.styles.get(line) {
+            Some(styles) => styles,
+            None => &[],
+        }
+    }
+
+    /// The styles of a range inside one line, for a drawer that draws a window
+    /// of it.
+    pub fn style_slice(&self, line: usize, range: Range<usize>) -> &[Style] {
+        let Some(styles) = self.styles.get(line) else {
+            return &[];
+        };
+        let start = range.start.min(styles.len());
+        let end = range.end.min(styles.len());
+        &styles[start..end]
     }
 
     /// Replaces the styles of `line`'s characters.
@@ -826,17 +1117,27 @@ impl Document {
     /// Extra styles are ignored and missing ones leave the tail unstyled, so a
     /// lexer that is off by one cannot corrupt the document.
     pub fn set_line_styles(&mut self, line: usize, styles: &[Style]) {
-        let r = self.line_range(line);
-        let n = (r.end - r.start).min(styles.len());
-        if n > 0 && self.styles[r.start..r.start + n] != styles[..n] {
-            self.styles[r.start..r.start + n].copy_from_slice(&styles[..n]);
+        let Some(slot) = self.styles_mut(line) else {
+            return;
+        };
+        let n = slot.len().min(styles.len());
+        if n > 0 && slot[..n] != styles[..n] {
+            slot[..n].copy_from_slice(&styles[..n]);
             self.revision = self.revision.wrapping_add(1);
         }
     }
 
     /// The whole style array, indexed by character.
-    pub fn styles(&self) -> &[Style] {
-        &self.styles
+    ///
+    /// Copied out of the lines it is kept in, for a caller that wants it in one
+    /// piece. The frame does not: it reads a row's styles through
+    /// [`Document::style_slice`], which is a borrow rather than a copy.
+    pub fn styles(&self) -> Vec<Style> {
+        let mut out = Vec::with_capacity(self.rope.len_chars());
+        for styles in &self.styles {
+            out.extend_from_slice(styles);
+        }
+        out
     }
 
     // ---- per-line state -------------------------------------------------
@@ -1145,13 +1446,19 @@ impl Document {
             return;
         }
         self.rows_dirty = false;
-        self.rows.clear();
         self.row_of.clear();
         self.row_count.clear();
+        // The rows are built in a local buffer so the walk can read `self` --
+        // the cache of breaks, the fold depth, the hidden runs -- while it
+        // writes. Taking the vector out keeps its capacity, which is what makes
+        // the rebuild allocation-free after the first one.
+        let mut rows = std::mem::take(&mut self.rows);
+        rows.clear();
         if self.wrap_cols == 0
             && self.hidden.is_empty()
             && !self.folded.iter().any(|&folded| folded)
         {
+            self.rows = rows;
             return;
         }
         let lines = self.rope.len_lines();
@@ -1167,35 +1474,64 @@ impl Document {
                 line = end + 1;
                 continue;
             }
-            let breaks = self.wrap_breaks(line, wrap);
-            let segments = breaks.len().min(u16::MAX as usize);
-            self.row_of[line] = self.rows.len();
-            self.row_count[line] = segments as u16;
-            for (segment, offset) in breaks.into_iter().take(segments).enumerate() {
-                self.rows.push((line, offset, segment as u16));
-            }
+            let segment_count = self.wrap_breaks(line, wrap, &mut rows);
+            self.row_of[line] = rows.len() - segment_count;
+            self.row_count[line] = segment_count as u16;
             if self.folded.get(line).copied().unwrap_or(false) {
                 line = self.fold_end(line) + 1;
             } else {
                 line += 1;
             }
         }
+        self.rows = rows;
     }
 
-    /// Where the rows of `line` start, as character offsets within the line.
+    /// Appends the rows of `line` to `rows`, answering how many were added.
     ///
     /// Only a line longer than the width is read out of the rope, because only
-    /// such a line has a break to find. A wrapped document therefore pays one
-    /// pass over its long lines each time the row table is rebuilt, and a line
-    /// that fits costs nothing.
-    fn wrap_breaks(&self, line: usize, wrap: usize) -> Vec<u32> {
+    /// such a line has a break to find, and only such a line asks the cache. The
+    /// breaks are kept from the last rebuild, so a keystroke re-runs the
+    /// line-breaking pass over the line it touched and over no other: the walk
+    /// itself is one array read and one push per line, and a line that fits
+    /// costs nothing at all.
+    ///
+    /// The rows are pushed rather than returned because a `Vec<u32>` per line is
+    /// an allocation per line, and a line that fits never needed one: that
+    /// allocation, twice over per keystroke on a file of short lines, was half
+    /// of what a wrapped keystroke cost.
+    fn wrap_breaks(&mut self, line: usize, wrap: usize, rows: &mut Vec<(usize, u32, u16)>) -> usize {
         let len = self.line_len(line);
         if wrap == 0 || len <= wrap {
-            return vec![0];
+            rows.push((line, 0, 0));
+            return 1;
         }
-        let last = self.rope.len_lines().saturating_sub(1);
-        let text: String = self.rope.line(line.min(last)).chars().take(len).collect();
-        wrap_offsets(&text, wrap)
+        let known = self
+            .wrap_cache
+            .get(&line)
+            .is_some_and(|(cached, _)| *cached as usize == len);
+        if !known {
+            let last = self.rope.len_lines().saturating_sub(1);
+            let text: String = self
+                .rope
+                .line(line.min(last))
+                .chars()
+                .take(len)
+                .collect();
+            let breaks = wrap_offsets(&text, wrap).into_boxed_slice();
+            self.wrap_cache.insert(line, (len as u32, breaks));
+        }
+        let Some((_, breaks)) = self.wrap_cache.get(&line) else {
+            rows.push((line, 0, 0));
+            return 1;
+        };
+        // A line with more segments than a `u16` can name is cut there: the row
+        // map names a segment, and the rows past the ceiling would be rows no
+        // caller could ask for.
+        let segments = breaks.len().min(u16::MAX as usize);
+        for (segment, offset) in breaks.iter().take(segments).enumerate() {
+            rows.push((line, *offset, segment as u16));
+        }
+        segments
     }
 
     /// The character range of `segment` within `line`, once wrapped.
@@ -1334,6 +1670,9 @@ impl Document {
             return false;
         }
         self.wrap_cols = cols;
+        // Every break in the cache was found for the old width, and a line's
+        // breaks depend on it as much as on the text.
+        self.wrap_cache.clear();
         self.rows_dirty = true;
         true
     }
@@ -2111,6 +2450,80 @@ mod tests {
         assert_eq!(doc.styles().len(), 3);
     }
 
+    /// The store's invariant, line by line: every line is styled for its own
+    /// characters and no terminator, and the lines together are the document.
+    fn styles_match_lines(doc: &Document) {
+        assert_eq!(doc.line_styles(doc.len_lines().saturating_sub(1)).len(),
+            doc.line_len(doc.len_lines().saturating_sub(1)),
+            "the last line's styles are its own");
+        let mut total = 0;
+        for line in 0..doc.len_lines() {
+            assert_eq!(
+                doc.line_styles(line).len(),
+                doc.line_len(line),
+                "line {line} is styled for its own characters"
+            );
+            total += doc.line_styles(line).len();
+        }
+        assert_eq!(total, doc.styles().len(), "the whole array is the lines");
+    }
+
+    #[test]
+    fn an_edit_keeps_the_styles_either_side_of_it() {
+        // The store is per line, so an edit rebuilds the lines it lands on. What
+        // it must not lose is the colour of the text it did not touch: the head
+        // stays where it was, the tail moves with the text it belongs to, and
+        // the inserted characters are unstyled until the lexer comes.
+        let mut doc = Document::from_text("abcdef");
+        for (i, style) in (0..6).map(|i| (i, 10 + i as u8)) {
+            doc.set_style_at(i, style);
+        }
+        doc.insert(3, "X");
+        assert_eq!(doc.text(), "abcXdef");
+        assert_eq!(doc.styles(), vec![10, 11, 12, 0, 13, 14, 15]);
+        // A newline in the middle: the head keeps line one, the tail keeps line
+        // two, and each line is styled for its own characters.
+        doc.insert(4, "\n");
+        assert_eq!(doc.text(), "abcX\ndef");
+        assert_eq!(doc.line_styles(0), &[10, 11, 12, 0]);
+        assert_eq!(doc.line_styles(1), &[13, 14, 15]);
+        styles_match_lines(&doc);
+        // Removing across the join: the head of the first line and the tail of
+        // the last survive, and only what is between them goes.
+        doc.remove(2..6);
+        assert_eq!(doc.text(), "abef");
+        assert_eq!(doc.styles(), vec![10, 11, 14, 15]);
+        styles_match_lines(&doc);
+    }
+
+    #[test]
+    fn a_line_is_styled_without_touching_its_neighbours() {
+        let mut doc = Document::from_text("one\ntwo\nthree");
+        doc.set_line_styles(1, &[7, 8, 9]);
+        assert_eq!(doc.line_styles(0), &[0, 0, 0]);
+        assert_eq!(doc.line_styles(1), &[7, 8, 9]);
+        assert_eq!(doc.line_styles(2), &[0, 0, 0, 0, 0]);
+        // A lexer that is off by one writes what it has and leaves the rest: the
+        // line's length is the line's, not the caller's.
+        doc.set_line_styles(1, &[1, 2, 3, 4, 5]);
+        assert_eq!(doc.line_styles(1), &[1, 2, 3]);
+        let revision = doc.revision();
+        doc.set_line_styles(1, &[1, 2, 3]);
+        assert_eq!(doc.revision(), revision, "the same styles are not a change");
+    }
+
+    #[test]
+    fn a_style_range_covers_the_lines_it_spans() {
+        let mut doc = Document::from_text("aab\nbbb\nbaa");
+        doc.set_style_range(1..9, 4);
+        assert_eq!(doc.line_styles(0), &[0, 4, 4]);
+        assert_eq!(doc.line_styles(1), &[4, 4, 4]);
+        assert_eq!(doc.line_styles(2), &[4, 0, 0]);
+        assert_eq!(doc.style_at(1), 4);
+        assert_eq!(doc.style_at(9), 0);
+        styles_match_lines(&doc);
+    }
+
     #[test]
     fn insert_newline_splits_a_line() {
         let mut doc = Document::from_text("ab");
@@ -2119,7 +2532,10 @@ mod tests {
         assert_eq!(doc.len_lines(), 2);
         assert_eq!(doc.fold_levels().len(), 2);
         assert_eq!(doc.markers().len(), 2);
-        assert_eq!(doc.styles().len(), 3);
+        // One style byte per character, and a terminator is not a character: the
+        // two lines hold "a" and "b".
+        assert_eq!(doc.styles().len(), 2);
+        styles_match_lines(&doc);
     }
 
     #[test]
@@ -2128,7 +2544,8 @@ mod tests {
         doc.insert(1, "\n\n\n");
         assert_eq!(doc.len_lines(), 4);
         assert_eq!(doc.fold_levels().len(), 4);
-        assert_eq!(doc.styles().len(), 5);
+        assert_eq!(doc.styles().len(), 2);
+        styles_match_lines(&doc);
     }
 
     #[test]
@@ -2155,7 +2572,8 @@ mod tests {
         doc.remove(2..9);
         assert_eq!(doc.text(), "aacc\nddd");
         assert_eq!(doc.len_lines(), 2);
-        assert_eq!(doc.styles().len(), 8);
+        assert_eq!(doc.styles().len(), 7);
+        styles_match_lines(&doc);
     }
 
     #[test]
@@ -2172,7 +2590,7 @@ mod tests {
         let mut doc = Document::from_text("one\ntwo\nthree");
         doc.replace(2..7, "X\nY");
         assert_eq!(doc.text(), "onX\nY\nthree");
-        assert_eq!(doc.styles().len(), doc.len_chars());
+        styles_match_lines(&doc);
     }
 
     #[test]
@@ -2183,7 +2601,7 @@ mod tests {
         for &(at, text) in edits {
             let at = at.min(doc.len_chars());
             doc.insert(at, text);
-            assert_eq!(doc.styles().len(), doc.len_chars(), "after insert {text:?}");
+            styles_match_lines(&doc);
             assert_eq!(doc.fold_levels().len(), doc.len_lines());
             assert_eq!(doc.markers().len(), doc.len_lines());
         }
@@ -2191,7 +2609,7 @@ mod tests {
             if doc.len_chars() > 2 {
                 doc.remove(0..2);
             }
-            assert_eq!(doc.styles().len(), doc.len_chars());
+            styles_match_lines(&doc);
         }
     }
 
@@ -2505,6 +2923,78 @@ mod tests {
         assert_eq!(doc.visible_line_count(), 3);
         doc.remove(0..8);
         assert_eq!(doc.visible_line_count(), 1);
+    }
+
+    /// The rows and their offsets, as the map would spell them out.
+    fn row_map(doc: &mut Document) -> Vec<(usize, u16)> {
+        let count = doc.visible_line_count();
+        (0..count)
+            .map(|row| (doc.line_of_row(row), doc.segment_of_row(row)))
+            .collect()
+    }
+
+    #[test]
+    fn a_cached_break_survives_an_edit_it_was_not_part_of() {
+        // The rows of the lines an edit did not touch are the ones they had,
+        // whether they came from the cache or from the line-breaking pass: the
+        // cache is a shortcut, not a second answer. Compared against a document
+        // that wraps the same text from scratch, after every kind of edit.
+        let text = "alpha beta gamma delta\n\
+                    epsilon zeta eta theta\n\
+                    iota kappa lambda mu\n";
+        let mut doc = Document::from_text(text);
+        doc.set_wrap(12);
+        let _ = doc.visible_line_count();
+        // Typing inside a line, which leaves the other lines' breaks to the
+        // cache and must give exactly what a fresh wrap gives.
+        doc.insert(3, "XY");
+        let mut fresh = Document::from_text(&doc.text());
+        fresh.set_wrap(12);
+        assert_eq!(row_map(&mut doc), row_map(&mut fresh));
+        // Inserting a line above the rest: the cache moves its entries down.
+        doc.insert(0, "nu xi\n");
+        let mut fresh = Document::from_text(&doc.text());
+        fresh.set_wrap(12);
+        assert_eq!(row_map(&mut doc), row_map(&mut fresh));
+        // Removing a line: the same, the other way.
+        doc.remove(0..7);
+        let mut fresh = Document::from_text(&doc.text());
+        fresh.set_wrap(12);
+        assert_eq!(row_map(&mut doc), row_map(&mut fresh));
+    }
+
+    #[test]
+    fn a_shortened_line_is_wrapped_again_not_read_from_the_cache() {
+        // A line that falls below the width, and one that grows past it while
+        // another line takes its index: both must be broken by the pass, not
+        // answered from a cache keyed on the wrong line.
+        let mut doc = Document::from_text("abcdefghij\nxy");
+        doc.set_wrap(4);
+        assert_eq!(doc.segments_of_line(0), 3);
+        doc.remove(0..8);
+        assert_eq!(doc.line_len(0), 2);
+        assert_eq!(doc.segments_of_line(0), 1);
+        let mut fresh = Document::from_text(&doc.text());
+        fresh.set_wrap(4);
+        assert_eq!(doc.segments_of_line(0), fresh.segments_of_line(0));
+        // And the other way: a line that grows into a wrapped one.
+        doc.insert(2, "klmnop");
+        let mut fresh = Document::from_text(&doc.text());
+        fresh.set_wrap(4);
+        assert_eq!(row_map(&mut doc), row_map(&mut fresh));
+    }
+
+    #[test]
+    fn the_same_line_reaching_a_new_width_is_wrapped_at_the_new_one() {
+        // The breaks belong to the width as much as to the text, so a width
+        // change throws them away: a cached 3-row line is not a 1-row one.
+        let mut doc = Document::from_text("abcdefghij");
+        doc.set_wrap(4);
+        assert_eq!(doc.segments_of_line(0), 3);
+        doc.set_wrap(40);
+        assert_eq!(doc.segments_of_line(0), 1);
+        doc.set_wrap(3);
+        assert_eq!(doc.segments_of_line(0), 4);
     }
 
     #[test]
