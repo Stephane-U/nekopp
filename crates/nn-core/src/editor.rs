@@ -1372,35 +1372,21 @@ impl Editor {
             return Vec::new();
         }
         let text = self.doc.text();
-        let haystack = if match_case {
-            text.clone()
-        } else {
-            text.to_lowercase()
-        };
-        let needle_cmp = if match_case {
-            needle.to_string()
-        } else {
-            needle.to_lowercase()
-        };
+        // The offsets come from the matcher and index `text` itself. They used
+        // to come from a lowered copy of it, and lowering is not byte-stable --
+        // a Kelvin sign is three bytes and folds to one -- so a document with one
+        // such character in it sliced a multi-byte character in half. The
+        // matcher answers in the original's bytes now; see
+        // `search::literal_matches_any`.
         let mut out = Vec::new();
-        let mut from = 0;
-        while let Some(rel) = haystack[from..].find(&needle_cmp) {
-            let start = from + rel;
-            let end = start + needle_cmp.len();
-            let before_ok = !whole_word
-                || text[..start]
-                    .chars()
-                    .next_back()
-                    .is_none_or(|c| !self.words.is_word(c));
-            let after_ok = !whole_word
-                || text[end..].chars().next().is_none_or(|c| !self.words.is_word(c));
-            if before_ok && after_ok {
-                out.push(self.doc.byte_to_char(start)..self.doc.byte_to_char(end));
-                if out.len() >= limit {
-                    break;
-                }
+        for (start, end) in crate::search::literal_matches_any(&text, needle, match_case) {
+            if whole_word && !crate::search::is_whole_word(&text, start, end, &self.words) {
+                continue;
             }
-            from = start + needle_cmp.chars().next().map_or(1, char::len_utf8);
+            out.push(self.doc.byte_to_char(start)..self.doc.byte_to_char(end));
+            if out.len() >= limit {
+                break;
+            }
         }
         out
     }
@@ -4044,6 +4030,30 @@ mod tests {
     fn matching_returns_char_offsets_for_multibyte_text() {
         let ed = editor("éé x éé");
         assert_eq!(ed.find_all_matching("éé", true, true, 10), vec![0..2, 5..7]);
+    }
+
+    /// A document whose lowering changes its length is searched, not sliced.
+    ///
+    /// The Kelvin sign is three bytes and folds to one, so offsets taken from a
+    /// lowered copy no longer described the text. With whole words off the old
+    /// matcher answered a range two characters early -- the euro sign and the
+    /// `a` -- and with whole words on it sliced `text[..start]` and panicked:
+    /// `end byte index 4 is not a char boundary; it is inside '€'`.
+    #[test]
+    fn matching_survives_a_fold_that_changes_the_length_of_the_text() {
+        let ed = editor("Kelvin \u{212A}\u{20ac}abc");
+        assert_eq!(
+            ed.find_all_matching("abc", false, true, 10),
+            vec![9..12],
+            "whole words on, offsets of the text itself"
+        );
+        assert_eq!(
+            ed.find_all_matching("abc", false, false, 10),
+            vec![9..12],
+            "whole words off answers the same place"
+        );
+        // And the folded character is still found where it stands.
+        assert_eq!(ed.find_all_matching("k", false, false, 10), vec![0..1, 7..8]);
     }
 
     #[test]

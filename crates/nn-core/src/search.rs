@@ -598,31 +598,122 @@ fn literal_matches(haystack: &str, needle: &str, case_sensitive: bool) -> Vec<(u
             .map(|(i, m)| (i, i + m.len()))
             .collect();
     }
-
-    // Lowercasing can change a string's byte length, which would invalidate
-    // every offset. ASCII lowering never does, so take that path whenever it is
-    // available and fall back to an exact match otherwise.
-    if haystack.is_ascii() && needle.is_ascii() {
-        let hay = haystack.to_ascii_lowercase();
-        let pin = needle.to_ascii_lowercase();
-        return hay
+    let pin = needle.to_lowercase();
+    match stable_fold(haystack) {
+        Some(hay) => hay
             .match_indices(&pin)
             .map(|(i, m)| (i, i + m.len()))
-            .collect();
+            .collect(),
+        None => folded_matches(haystack, &pin),
     }
+}
 
-    let hay = haystack.to_lowercase();
-    let pin = needle.to_lowercase();
-    if hay.len() != haystack.len() {
-        return literal_matches(haystack, needle, true);
+/// Finds `needle` in `haystack` with "match case" off, advancing one character
+/// past each start.
+///
+/// The engine's own rule for a highlight or a multiple selection: a needle that
+/// repeats inside itself is found at every place it starts, which `match_indices`
+/// would skip. Every offset it answers is a byte index of `haystack`, never of a
+/// folded copy -- which is the whole point of the function, since three callers
+/// used to index the original with the copy's offsets and one of them panicked.
+pub(crate) fn literal_matches_any(
+    haystack: &str,
+    needle: &str,
+    case_sensitive: bool,
+) -> Vec<(usize, usize)> {
+    if needle.is_empty() {
+        return Vec::new();
     }
-    hay.match_indices(&pin)
-        .map(|(i, m)| (i, i + m.len()))
-        .collect()
+    if case_sensitive {
+        return every_start(haystack, needle);
+    }
+    let pin = needle.to_lowercase();
+    match stable_fold(haystack) {
+        Some(hay) => every_start(&hay, &pin),
+        None => folded_matches(haystack, &pin),
+    }
+}
+
+/// Every place `needle` starts in `haystack`, one character apart.
+fn every_start(haystack: &str, needle: &str) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    while from <= haystack.len() {
+        let Some(rel) = haystack[from..].find(needle) else {
+            break;
+        };
+        let start = from + rel;
+        out.push((start, start + needle.len()));
+        let step = haystack[start..]
+            .chars()
+            .next()
+            .map_or(1, char::len_utf8);
+        from = start + step;
+    }
+    out
+}
+
+/// A lowered copy of `text` whose byte layout matches `text`, when it has one.
+///
+/// Lowercasing is not byte-stable: `İ` is two bytes and folds to `i` plus U+0307,
+/// the Kelvin sign is three and folds to `k`, `ẞ` is three and folds to one. A
+/// copy that keeps every character's width can be indexed with the original's
+/// offsets, which is the fast path for ASCII and for nearly every Greek, Cyrillic
+/// and CJK document; the rest take [`folded_matches`].
+fn stable_fold(text: &str) -> Option<String> {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        let mut lowered = c.to_lowercase();
+        let first = lowered.next()?;
+        if lowered.next().is_some() || first.len_utf8() != c.len_utf8() {
+            return None;
+        }
+        out.push(first);
+    }
+    Some(out)
+}
+
+/// The matches of a lowered `pin` in `haystack`, as byte ranges of `haystack`.
+///
+/// The slow path, for a document whose lowering changes byte lengths. It walks
+/// the original and compares lowered characters as it goes, so no offset it
+/// answers can fall inside a character.
+fn folded_matches(haystack: &str, pin: &str) -> Vec<(usize, usize)> {
+    let pin: Vec<char> = pin.chars().collect();
+    let mut out = Vec::new();
+    if pin.is_empty() {
+        return out;
+    }
+    for (start, _) in haystack.char_indices() {
+        if let Some(end) = folded_match_at(haystack, start, &pin) {
+            out.push((start, end));
+        }
+    }
+    out
+}
+
+/// Where the match starting at `start` ends, if the characters from there lower
+/// to `pin`.
+fn folded_match_at(haystack: &str, start: usize, pin: &[char]) -> Option<usize> {
+    let mut taken = 0;
+    let mut end = start;
+    for (offset, c) in haystack[start..].char_indices() {
+        if taken == pin.len() {
+            return Some(end);
+        }
+        for lowered in c.to_lowercase() {
+            if taken >= pin.len() || pin[taken] != lowered {
+                return None;
+            }
+            taken += 1;
+        }
+        end = start + offset + c.len_utf8();
+    }
+    (taken == pin.len()).then_some(end)
 }
 
 /// True if the match at `start..end` is not part of a longer word.
-fn is_whole_word(text: &str, start: usize, end: usize, words: &WordChars) -> bool {
+pub(crate) fn is_whole_word(text: &str, start: usize, end: usize, words: &WordChars) -> bool {
     let before = text[..start].chars().next_back();
     let after = text[end..].chars().next();
     !before.is_some_and(|c| words.is_word(c)) && !after.is_some_and(|c| words.is_word(c))
@@ -696,6 +787,43 @@ mod tests {
                 ..Default::default()
             },
         )
+    }
+
+    /// A case-folded character does not move the offsets it was found at.
+    ///
+    /// `İ` grows when it is lowered, the Kelvin sign and `ẞ` shrink, and a copy
+    /// of the text lowered as a whole therefore cannot be indexed with offsets
+    /// into the original. Whole-word filtering sliced `text[..start]` with such
+    /// an offset and panicked on a character boundary; a plain case-insensitive
+    /// search silently missed, because a length change made it fall back to
+    /// exact matching.
+    #[test]
+    fn a_length_changing_fold_still_finds_and_still_bounds_its_matches() {
+        // The Kelvin sign (U+212A) is three bytes and folds to `k`.
+        let text = "Kelvin \u{212A} here";
+        let found = literal_matches(text, "k", false);
+        assert_eq!(found, vec![(0, 1), (7, 10)], "both Ks, at the text's own offsets");
+        // Whole word, case-insensitive: `İéabcẞ` has one character that grows
+        // and one that shrinks, so the two cancel and the length guard alone
+        // would let the shifted offsets through.
+        let text = "\u{130}\u{e9}abc\u{1e9e}";
+        let found = literal_matches(text, "ABC", false);
+        assert_eq!(found, vec![(4, 7)]);
+        for (start, end) in found {
+            assert!(text.is_char_boundary(start) && text.is_char_boundary(end));
+        }
+        // The search bar's path, which filters on whole words: the filter slices
+        // `text[..start]` and `text[end..]`, and with offsets taken from a
+        // lowered copy those slices land inside a character and panic. Here the
+        // word stands alone, so the answer is the word and no panic.
+        let text = "\u{130}\u{1e9e} abc";
+        let options = SearchOptions {
+            case_sensitive: false,
+            whole_word: true,
+            ..Default::default()
+        };
+        let hits = search("abc", options).find_in_text(text);
+        assert_eq!(hits, vec![6..9]);
     }
 
     #[test]
