@@ -405,6 +405,10 @@ pub struct ConfigLexer {
     /// Whether this is MS-DOS Style, whose lines are a drawing and a sentence
     /// rather than tokens. A field for the same reason.
     ms_dos: bool,
+    /// Whether this is Markdown, whose prose declares no token class at all and
+    /// is therefore not read by the table below: [`crate::markdown`] is the
+    /// lexer, and it says there why a page of English needs one of its own.
+    markdown: bool,
     /// The words the user added to this language, if any.
     ///
     /// One `Arc` shared with the layer read at startup, not a copy of the
@@ -425,6 +429,7 @@ impl ConfigLexer {
                 outside: embedded::language(embedding.outside).unwrap_or(spec),
                 error_list: false,
                 ms_dos: false,
+                markdown: false,
                 words: crate::lang::user_words(spec),
             },
             None => Self::plain(spec),
@@ -444,6 +449,7 @@ impl ConfigLexer {
             outside: spec,
             error_list: spec.name == crate::errorlist::LANGUAGE,
             ms_dos: spec.name == crate::nfo::LANGUAGE,
+            markdown: spec.name == crate::markdown::LANGUAGE,
             words: crate::lang::user_words(spec),
         }
     }
@@ -555,6 +561,11 @@ impl Lexer for ConfigLexer {
         // inside it, and neither is a token class.
         if self.ms_dos {
             return crate::nfo::NfoLexer.lex_line(text, state);
+        }
+        // Markdown is prose: its markers are headings, fences, emphasis and
+        // links, not the punctuation a code language calls an operator.
+        if self.markdown {
+            return crate::markdown::MarkdownLexer.lex_line(text, state);
         }
         let chars: Vec<char> = text.chars().collect();
         match self.embedding {
@@ -1996,5 +2007,38 @@ mod tests {
         // A byte nothing writes reads as ordinary code.
         assert_eq!(LexState::from_u8(20), LexState::Normal);
         assert_eq!(LexState::from_u8(255), LexState::Normal);
+    }
+
+    #[test]
+    fn markdown_is_read_by_its_own_lexer() {
+        // In a code language the table paints `(`, `,` and `:` as operators and
+        // the numbers between them as numbers. In a page of Markdown that is one
+        // colour per few characters, which is the scramble this delegation ends.
+        let mut lexer = ConfigLexer::new(spec(crate::markdown::LANGUAGE));
+        let text = "| **CRITICAL** | Reachable abort (panic = abort), 60,237 lines |";
+        let (styles, state) = lexer.lex_line(text, LexState::Normal);
+        assert_eq!(state, LexState::Normal);
+        assert_eq!(styles.len(), text.chars().count());
+        assert_eq!(styles.iter().filter(|s| **s == style::OPERATOR).count(), 0);
+        assert_eq!(styles.iter().filter(|s| **s == style::NUMBER).count(), 0);
+        assert_eq!(styles.iter().filter(|s| **s == style::FUNCTION).count(), 0);
+        // The emphasis the page wrote is still painted.
+        assert_eq!(
+            styles.iter().filter(|s| **s == crate::markdown::EMPHASIS).count(),
+            "**CRITICAL**".chars().count()
+        );
+    }
+
+    #[test]
+    fn a_markdown_fence_carries_the_byte_a_backtick_run_uses() {
+        let mut lexer = ConfigLexer::new(spec(crate::markdown::LANGUAGE));
+        let (styles, state) = lexer.lex_line("```rust", LexState::Normal);
+        assert_eq!(state, LexState::String('`'));
+        assert!(styles.iter().all(|&s| s == crate::markdown::CODE));
+        // The state survives the byte the document stores it as.
+        let again = LexState::from_u8(state.to_u8());
+        let (styles, state) = lexer.lex_line("closes here", again);
+        assert_eq!(state, LexState::String('`'));
+        assert!(styles.iter().all(|&s| s == crate::markdown::CODE));
     }
 }

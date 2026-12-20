@@ -38,6 +38,7 @@ pub mod hash;
 pub mod highlighter;
 pub mod lang;
 pub mod lexer;
+pub mod markdown;
 pub mod modeline;
 pub mod nfo;
 pub mod numbering;

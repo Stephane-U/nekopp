@@ -2730,7 +2730,7 @@ command.
 One table describes 147 languages, rather than 147 lexers. An entry says how a
 line comment starts, whether there is a block comment pair, which characters
 quote strings, which words are keywords, and whether keywords match without
-regard to case. That is enough for every language in the list but one, and it
+regard to case. That is enough for every language in the list but two, and it
 means adding a language is a table entry rather than a new module.
 
 `ErrorList` is the one the table cannot describe, and its row is there because
@@ -2747,6 +2747,22 @@ theme, one hue per tool, so telling a GCC diagnostic from a Python traceback
 needs nothing configured; a `stylers.xml` row that names one of the seven
 overrides it for that language, and the Style Configurator shows the seven under
 the nine.
+
+`Markdown` is the other, and for the opposite reason: a page of it is prose. Its
+entry declares no keyword, no line comment and no quote, so the table's walk
+recognised nothing and painted what it paints in code instead -- every `|`, `(`,
+`,` and `:` as an operator, every number as a number, every word before a
+bracket as a call. On a page with tables in it that is one colour per few
+characters, which reads as a scramble rather than as highlighting; the words
+themselves were never the problem. `nn_core::markdown` reads a line as Markdown
+reads it: a heading line, a fenced block and an inline code span, emphasis, a
+link, an `<!-- -->` comment and a list marker, in the nine slots the theme
+already colours, and nothing else, so the prose between the markers is the
+page's own ink. A fence and a comment carry across lines in the two state bytes
+a backtick run and a block comment already use, which is why no document
+coloured by an older build has to be re-read. A table's pipes and a line of `=`
+under a title are deliberately left plain: both are far more often text than
+structure, and a colour in the wrong place is worse than none.
 
 The lexer is stateful because constructs span lines: a block comment opened on
 line 3 is still a comment on line 40, and a raw string can carry its own quoting
