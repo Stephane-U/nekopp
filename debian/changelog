@@ -1,3 +1,22 @@
+npp (0.16.1-1) unstable; urgency=medium
+
+  * Markdown is read as prose instead of as code: its headings, fences, inline
+    code, emphasis, links and list markers have colours of their own, and the
+    punctuation of a table is no longer painted as an operator or a call. The
+    same rule covers every language whose entry declares nothing -- a diff, an
+    Intel HEX record, an S-Record -- so those read as plain text.
+  * A style set's colours are fitted to the page instead of refused: each row
+    keeps the contrast it was drawn with, measured against the page it is
+    really on, so a stylers.xml written for white paper reads on a dark theme
+    with its own hues, and the plain-text row becomes the theme's ink.
+  * A file that names the page it was written for is honoured there; the file
+    itself is never rewritten, and Import style theme(s) still takes a whole
+    scheme, page included.
+  * The test suite takes one lock for XDG_CONFIG_HOME instead of three, so a
+    green run means a green run.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Sun, 20 Dec 2026 12:00:00 +0100
+
 npp (0.16.0-1) unstable; urgency=medium
 
   * A category's own size is drawn, not only carried: a stylers.xml that says a
