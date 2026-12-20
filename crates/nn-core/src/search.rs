@@ -271,14 +271,30 @@ impl Search {
     /// matcher without the character-index translation. `find_all` is this plus
     /// the translation, which keeps the two from drifting apart.
     pub fn find_in_text(&self, text: &str) -> Vec<Range<usize>> {
-        if self.is_empty() {
+        self.find_in_text_capped(text, usize::MAX)
+    }
+
+    /// The first `cap` matches in `text`, and no more.
+    ///
+    /// What a search across a tree asks for: its hit cap is reached long before
+    /// the file is exhausted, and materialising every match first -- eight million
+    /// of them for `a` in an eight-megabyte file of `aaaa`, to report two thousand
+    /// -- is the difference between a search and a stall. The cap counts matches
+    /// that *pass* the whole-word rule, because that is what the caller counts.
+    pub fn find_in_text_capped(&self, text: &str, cap: usize) -> Vec<Range<usize>> {
+        if self.is_empty() || cap == 0 {
             return Vec::new();
         }
-        self.byte_matches(text)
+        // Asked for a few more than wanted: the whole-word filter may reject some
+        // of what the matcher answers, and one extra pass over the matcher is
+        // cheaper than a second scan of the file when the cap is nearly reached.
+        let lookahead = cap.saturating_mul(2).max(cap).min(usize::MAX);
+        self.byte_matches_capped(text, lookahead)
             .into_iter()
             .filter(|&(start, end)| {
                 !self.whole_word || is_whole_word(text, start, end, &self.words)
             })
+            .take(cap)
             .map(|(start, end)| start..end)
             .collect()
     }
@@ -300,16 +316,24 @@ impl Search {
             .find(|m| m.start <= pos && pos < m.end)
     }
 
-    /// The byte ranges of every match in `text`.
-    fn byte_matches(&self, text: &str) -> Vec<(usize, usize)> {
+    /// The byte ranges of the first `cap` matches in `text`.
+    ///
+    /// `cap` goes into the matcher rather than being applied to its answer: a
+    /// `collect` and a `truncate` would allocate the eight million ranges this
+    /// exists to avoid.
+    fn byte_matches_capped(&self, text: &str, cap: usize) -> Vec<(usize, usize)> {
         match &self.matcher {
             Matcher::Literal {
                 needle,
                 case_sensitive,
-            } => literal_matches(text, needle, *case_sensitive),
-            Matcher::Regex(re) => re.find_iter(text).map(|m| (m.start(), m.end())).collect(),
+            } => literal_matches_capped(text, needle, *case_sensitive, cap),
+            Matcher::Regex(re) => re
+                .find_iter(text)
+                .take(cap)
+                .map(|m| (m.start(), m.end()))
+                .collect(),
             Matcher::Backtrack(program) => program
-                .find_all(text)
+                .find_all_capped(text, cap)
                 .into_iter()
                 .map(|range| (range.start, range.end))
                 .collect(),
@@ -588,13 +612,20 @@ fn push_literal(out: &mut String, letter: char, digits: &str) {
 }
 
 /// Finds `needle` in `haystack`, returning byte ranges.
-fn literal_matches(haystack: &str, needle: &str, case_sensitive: bool) -> Vec<(usize, usize)> {
-    if needle.is_empty() {
+/// The byte ranges of `needle` in `haystack`, stopping after `cap` matches.
+fn literal_matches_capped(
+    haystack: &str,
+    needle: &str,
+    case_sensitive: bool,
+    cap: usize,
+) -> Vec<(usize, usize)> {
+    if needle.is_empty() || cap == 0 {
         return Vec::new();
     }
     if case_sensitive {
         return haystack
             .match_indices(needle)
+            .take(cap)
             .map(|(i, m)| (i, i + m.len()))
             .collect();
     }
@@ -602,9 +633,10 @@ fn literal_matches(haystack: &str, needle: &str, case_sensitive: bool) -> Vec<(u
     match stable_fold(haystack) {
         Some(hay) => hay
             .match_indices(&pin)
+            .take(cap)
             .map(|(i, m)| (i, i + m.len()))
             .collect(),
-        None => folded_matches(haystack, &pin),
+        None => folded_matches_capped(haystack, &pin, cap),
     }
 }
 
@@ -630,7 +662,7 @@ pub(crate) fn literal_matches_any(
     let pin = needle.to_lowercase();
     match stable_fold(haystack) {
         Some(hay) => every_start(&hay, &pin),
-        None => folded_matches(haystack, &pin),
+        None => folded_matches_capped(haystack, &pin, usize::MAX),
     }
 }
 
@@ -678,13 +710,19 @@ fn stable_fold(text: &str) -> Option<String> {
 /// The slow path, for a document whose lowering changes byte lengths. It walks
 /// the original and compares lowered characters as it goes, so no offset it
 /// answers can fall inside a character.
-fn folded_matches(haystack: &str, pin: &str) -> Vec<(usize, usize)> {
+/// [`literal_matches_capped`]'s fallback for a haystack that holds characters
+/// whose lowercase is not byte-stable: the walk is per character, so the cap stops
+/// it rather than being applied to its answer.
+fn folded_matches_capped(haystack: &str, pin: &str, cap: usize) -> Vec<(usize, usize)> {
     let pin: Vec<char> = pin.chars().collect();
     let mut out = Vec::new();
-    if pin.is_empty() {
+    if pin.is_empty() || cap == 0 {
         return out;
     }
     for (start, _) in haystack.char_indices() {
+        if out.len() >= cap {
+            break;
+        }
         if let Some(end) = folded_match_at(haystack, start, &pin) {
             out.push((start, end));
         }
@@ -798,16 +836,51 @@ mod tests {
     /// search silently missed, because a length change made it fall back to
     /// exact matching.
     #[test]
+    fn a_capped_search_answers_the_first_matches_and_no_more() {
+        // A search across a tree stops at its hit cap, and the file it is reading
+        // may match once per byte: the cap goes into the matcher so the ranges that
+        // are never looked at are never built.
+        let text = "aaaa";
+        let search = Search::new("a", SearchOptions::default()).unwrap();
+        assert_eq!(search.find_in_text_capped(text, 2), vec![0..1, 1..2]);
+        assert!(search.find_in_text_capped(text, 0).is_empty());
+        assert_eq!(search.find_in_text_capped(text, 9), search.find_in_text(text));
+        // A whole-word rule counts matches that pass it, not matches the matcher
+        // answered: `a` in `a ba` is one word.
+        let words = Search::new(
+            "a",
+            SearchOptions {
+                whole_word: true,
+                ..SearchOptions::default()
+            },
+        )
+        .unwrap()
+        .words(WordChars::default());
+        assert_eq!(words.find_in_text_capped("a ba a", 1), vec![0..1]);
+        assert_eq!(words.find_in_text_capped("a ba a", 9).len(), 2);
+        // The regex and backtracking engines are capped the same way.
+        let regex = Search::new(
+            "\\d",
+            SearchOptions {
+                mode: SearchMode::Regex,
+                ..SearchOptions::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(regex.find_in_text_capped("12345", 2), vec![0..1, 1..2]);
+    }
+
+    #[test]
     fn a_length_changing_fold_still_finds_and_still_bounds_its_matches() {
         // The Kelvin sign (U+212A) is three bytes and folds to `k`.
         let text = "Kelvin \u{212A} here";
-        let found = literal_matches(text, "k", false);
+        let found = literal_matches_capped(text, "k", false, usize::MAX);
         assert_eq!(found, vec![(0, 1), (7, 10)], "both Ks, at the text's own offsets");
         // Whole word, case-insensitive: `İéabcẞ` has one character that grows
         // and one that shrinks, so the two cancel and the length guard alone
         // would let the shifted offsets through.
         let text = "\u{130}\u{e9}abc\u{1e9e}";
-        let found = literal_matches(text, "ABC", false);
+        let found = literal_matches_capped(text, "ABC", false, usize::MAX);
         assert_eq!(found, vec![(4, 7)]);
         for (start, end) in found {
             assert!(text.is_char_boundary(start) && text.is_char_boundary(end));

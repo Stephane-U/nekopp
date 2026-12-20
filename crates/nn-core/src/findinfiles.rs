@@ -268,7 +268,11 @@ impl FindInFiles {
                 return true;
             };
             let text = file.text;
-            let matches = search.find_in_text(&text);
+            // Only what this file can still contribute: a pattern of one letter in
+            // a big file matches once per byte, and the cap the caller asked for is
+            // reached long before the file ends.
+            let wanted = self.max_hits.saturating_sub(hits.len());
+            let matches = search.find_in_text_capped(&text, wanted);
             if matches.is_empty() {
                 return true;
             }
@@ -368,7 +372,10 @@ impl FindInFiles {
             let Some((file, _)) = self.read_for(path) else {
                 return true;
             };
-            let count = search.find_in_text(&file.text).len();
+            // The count stops where the walk stops, for the same reason the search
+            // does: past `max_hits` the question is answered.
+            let wanted = self.max_hits.saturating_sub(report.occurrences).max(1);
+            let count = search.find_in_text_capped(&file.text, wanted).len();
             if count > 0 {
                 report.changed.push(path.to_path_buf());
                 report.occurrences += count;

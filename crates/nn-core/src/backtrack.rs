@@ -1542,9 +1542,19 @@ impl Pattern {
     /// them at the next place too, and trying the whole document that way is
     /// the freeze the budget exists to prevent.
     pub fn find_all(&self, text: &str) -> Vec<Range<usize>> {
+        self.find_all_capped(text, usize::MAX)
+    }
+
+    /// The first `cap` matches in `text`.
+    ///
+    /// The engine walks the text until it runs out of it, so a pattern that
+    /// matches everywhere -- `a` in a file of `aaaa` -- builds one range per byte
+    /// before a caller that only wanted the first few thousand sees any of them.
+    pub fn find_all_capped(&self, text: &str, cap: usize) -> Vec<Range<usize>> {
         let mut found = Vec::new();
         let mut at = 0;
-        loop {
+        while found.len() < cap {
+
             match self.attempt(text, at) {
                 Attempt::Hit(hit) => {
                     let range = hit.groups[0].clone().expect("the whole match");
