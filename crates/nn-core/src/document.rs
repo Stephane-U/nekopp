@@ -129,6 +129,31 @@ pub const fn is_fold_white(level: FoldLevel) -> bool {
     level & FOLD_LEVEL_WHITEFLAG != 0
 }
 
+/// A hasher for line indices.
+///
+/// The keys of the wrap cache are line numbers walked in order, and SipHash
+/// spends more time mixing one than the lookup costs: a wrapped 100 MB file
+/// re-loads a third of a million of them per keystroke. One multiply is enough
+/// for keys that differ in their low bits and are never attacker-chosen.
+#[derive(Default)]
+struct LineHasher(u64);
+
+impl std::hash::Hasher for LineHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        for &byte in bytes {
+            self.0 = (self.0 ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+
+    fn write_usize(&mut self, value: usize) {
+        self.0 = (value as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    }
+}
+
 /// What an edit must not lose: the styles either side of it.
 ///
 /// Built by [`Document::take_styles`] before the text moves and put back by
@@ -171,6 +196,14 @@ pub struct Document {
     fold_depths: Vec<u16>,
     /// Per line: is the block that starts here collapsed?
     folded: Vec<bool>,
+    /// How many lines of `folded` are true.
+    ///
+    /// The row table is only needed when something is collapsed or wrapping is
+    /// on, and the question used to be answered by scanning every line's flag on
+    /// every rebuild -- 150 us of a 300 us keystroke on a 100 MB file. A count
+    /// answers it in one comparison; the bulk operations recount, and an edit
+    /// adjusts it by the one line it carried.
+    collapsed: usize,
     /// Runs the user hid with Hide Lines, as `(first, last)` line pairs, sorted
     /// and never overlapping. Not a fold: nothing has to be foldable for a run
     /// to hide, which is the whole difference between this and `folded`.
@@ -205,7 +238,11 @@ pub struct Document {
     /// The length is stored beside the breaks because a line that grew past the
     /// width is the one case a rebuild cannot tell from the outside; the lines
     /// an edit replaced are dropped by index in `splice_lines`.
-    wrap_cache: std::collections::HashMap<usize, (u32, Box<[u32]>)>,
+    wrap_cache: std::collections::HashMap<
+        usize,
+        (u32, Box<[u32]>),
+        std::hash::BuildHasherDefault<LineHasher>,
+    >,
     /// Per line: its length in characters, excluding the terminator. Kept here
     /// because wrapping needs every line's length and reaching into the rope for
     /// each one is a tree descent.
@@ -299,11 +336,12 @@ impl Document {
             lex_states: vec![0; lines],
             fold_depths: vec![0; lines],
             folded: vec![false; lines],
+            collapsed: 0,
             hidden: Vec::new(),
             rows: Vec::new(),
             row_of: Vec::new(),
             row_count: Vec::new(),
-            wrap_cache: std::collections::HashMap::new(),
+            wrap_cache: std::collections::HashMap::default(),
             line_lens,
             wrap_cols: 0,
             wrap: None,
@@ -743,6 +781,7 @@ impl Document {
         self.lex_states = vec![0; self.rope.len_lines()];
         self.fold_depths = vec![0; self.rope.len_lines()];
         self.folded = vec![false; self.rope.len_lines()];
+        self.collapsed = 0;
         self.hidden.clear();
         let line_lens: Vec<u32> = (0..self.rope.len_lines())
             .map(|line| self.line_range(line).len() as u32)
@@ -795,6 +834,7 @@ impl Document {
                 self.folded[line] = false;
             }
         }
+        self.collapsed = self.folded.iter().filter(|&&folded| folded).count();
         self.markers.resize(self.rope.len_lines(), 0);
         self.touch();
     }
@@ -829,11 +869,19 @@ impl Document {
         }
         self.lex_states
             .splice(at..at + remove, std::iter::repeat_n(0, insert));
+        // The flags in the range an edit replaces, counted before they go: one
+        // line for a keystroke, so this is the count the collapsed flag needs
+        // and nothing more.
+        let dropped = self
+            .folded
+            .get(at..at + remove)
+            .map_or(0, |flags| flags.iter().filter(|&&folded| folded).count());
         self.folded
             .splice(at..at + remove, std::iter::repeat_n(false, insert));
         if let Some(slot) = self.folded.get_mut(at) {
             *slot = carried_folded;
         }
+        self.collapsed = (self.collapsed + usize::from(carried_folded)).saturating_sub(dropped);
         let carried_depth = self.fold_depths.get(at).copied().unwrap_or(0);
         self.fold_depths
             .splice(at..at + remove, std::iter::repeat_n(0, insert));
@@ -924,7 +972,10 @@ impl Document {
         self.markers.resize(want, 0);
         self.lex_states.resize(want, 0);
         self.line_lens.resize(want, 0);
-        self.folded.resize(want, false);
+        if self.folded.len() != want {
+            self.folded.resize(want, false);
+            self.collapsed = self.folded.iter().filter(|&&folded| folded).count();
+        }
         self.fold_depths.resize(want, 0);
     }
 
@@ -1163,6 +1214,7 @@ impl Document {
         // pop the block open because the splice had already reset the flag.
         if !is_fold_header(level) && self.folded.get(line).copied() == Some(true) {
             self.folded[line] = false;
+            self.collapsed = self.collapsed.saturating_sub(1);
             self.rows_dirty = true;
         }
     }
@@ -1206,6 +1258,7 @@ impl Document {
                     self.folded[line] = false;
                 }
             }
+            self.collapsed = self.folded.iter().filter(|&&folded| folded).count();
             self.rows_dirty = true;
             self.revision = self.revision.wrapping_add(1);
         }
@@ -1315,6 +1368,7 @@ impl Document {
     pub fn fold(&mut self, line: usize) {
         if self.is_foldable(line) && !self.is_folded(line) {
             self.folded[line] = true;
+            self.collapsed += 1;
             self.rows_dirty = true;
             self.revision = self.revision.wrapping_add(1);
         }
@@ -1324,6 +1378,7 @@ impl Document {
     pub fn unfold(&mut self, line: usize) {
         if self.folded.get(line).copied().unwrap_or(false) {
             self.folded[line] = false;
+            self.collapsed = self.collapsed.saturating_sub(1);
             self.rows_dirty = true;
             self.revision = self.revision.wrapping_add(1);
         }
@@ -1340,8 +1395,9 @@ impl Document {
 
     /// Expands every collapsed block.
     pub fn unfold_all(&mut self) {
-        if self.folded.iter().any(|&f| f) || !self.hidden.is_empty() {
+        if self.collapsed > 0 || !self.hidden.is_empty() {
             self.folded.fill(false);
+            self.collapsed = 0;
             self.hidden.clear();
             self.rows_dirty = true;
             self.revision = self.revision.wrapping_add(1);
@@ -1358,6 +1414,7 @@ impl Document {
             }
         }
         if changed {
+            self.collapsed = self.folded.iter().filter(|&&folded| folded).count();
             self.rows_dirty = true;
             self.revision = self.revision.wrapping_add(1);
         }
@@ -1378,6 +1435,7 @@ impl Document {
             }
         }
         if changed {
+            self.collapsed = self.folded.iter().filter(|&&folded| folded).count();
             self.rows_dirty = true;
             self.revision = self.revision.wrapping_add(1);
         }
@@ -1393,6 +1451,7 @@ impl Document {
             }
         }
         if changed {
+            self.collapsed = self.folded.iter().filter(|&&folded| folded).count();
             self.rows_dirty = true;
             self.revision = self.revision.wrapping_add(1);
         }
@@ -1454,10 +1513,7 @@ impl Document {
         // the rebuild allocation-free after the first one.
         let mut rows = std::mem::take(&mut self.rows);
         rows.clear();
-        if self.wrap_cols == 0
-            && self.hidden.is_empty()
-            && !self.folded.iter().any(|&folded| folded)
-        {
+        if self.wrap_cols == 0 && self.hidden.is_empty() && self.collapsed == 0 {
             self.rows = rows;
             return;
         }

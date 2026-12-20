@@ -242,8 +242,126 @@ fn slowload(path: Option<&Path>) {
     }
 }
 
+/// The engine cases: what a keystroke, a wrap, a copy and a save cost.
+///
+/// No device and no window, so these run on a machine with no GPU at all -- and
+/// they are the numbers a change to the engine has to move. The frame cases
+/// below measure the other half.
+///
+/// Usage: `bench engine [file]`, the synthetic document when no file is named.
+fn engine_cases(path: Option<&Path>) {
+    let doc = match path {
+        Some(path) => Document::from_file(path).expect("read input file"),
+        None => Document::from_text(&synthetic(20_000)),
+    };
+    println!(
+        "engine: {} chars, {} lines",
+        doc.len_chars(),
+        doc.len_lines()
+    );
+    let mut report = |what: &str, total: std::time::Duration, n: u32| {
+        let each = total.as_secs_f64() * 1e6 / n as f64;
+        println!("{what:<46} {each:>10.3} us/op  (n={n})");
+    };
+
+    let opened = Instant::now();
+    let _ = match path {
+        Some(path) => Document::from_file(path).expect("read input file"),
+        None => Document::from_text(&synthetic(20_000)),
+    };
+    println!(
+        "{:<46} {:>10.3} ms",
+        "open",
+        opened.elapsed().as_secs_f64() * 1000.0
+    );
+
+    // One keystroke where the styles used to move the most: at the top.
+    for (name, at) in [
+        ("start", 0usize),
+        ("middle", doc.len_chars() / 2),
+        ("end", doc.len_chars()),
+    ] {
+        let mut ed = Editor::new(doc.clone());
+        ed.set_caret(at);
+        let n = 200;
+        let mut total = std::time::Duration::ZERO;
+        for _ in 0..n {
+            let t = Instant::now();
+            ed.insert("z");
+            let _ = ed.doc.visible_line_count();
+            ed.backspace();
+            let _ = ed.doc.visible_line_count();
+            total += t.elapsed();
+        }
+        report(&format!("keystroke cycle at the {name}"), total, n);
+    }
+
+    // The same keystroke with wrapping on, which is what the row table costs.
+    let mut ed = Editor::new(doc.clone());
+    let _ = ed.doc.set_wrap(120);
+    let _ = ed.doc.set_wrap_choice(Some(true));
+    let _ = ed.doc.visible_line_count();
+    ed.set_caret(doc.len_chars() / 2);
+    let n = 200;
+    let mut total = std::time::Duration::ZERO;
+    for _ in 0..n {
+        let t = Instant::now();
+        ed.insert("z");
+        let _ = ed.doc.visible_line_count();
+        ed.backspace();
+        let _ = ed.doc.visible_line_count();
+        total += t.elapsed();
+    }
+    report("keystroke cycle, wrapped at 120", total, n);
+
+    let t = Instant::now();
+    let _ = doc.clone();
+    println!("{:<46} {:>10.3} ms", "clone", t.elapsed().as_secs_f64() * 1000.0);
+    let t = Instant::now();
+    let text = doc.text();
+    println!(
+        "{:<46} {:>10.3} ms  ({} MB)",
+        "text()",
+        t.elapsed().as_secs_f64() * 1000.0,
+        text.len() / (1024 * 1024)
+    );
+    drop(text);
+    let t = Instant::now();
+    let text = doc.text_with_eol(nn_core::EolMode::CrLf);
+    println!(
+        "{:<46} {:>10.3} ms",
+        "text_with_eol(CRLF)",
+        t.elapsed().as_secs_f64() * 1000.0
+    );
+    drop(text);
+    let mut sink = std::io::sink();
+    let t = Instant::now();
+    doc.write_with_eol(nn_core::EolMode::Lf, &mut sink).expect("write");
+    println!(
+        "{:<46} {:>10.3} ms",
+        "write_with_eol(LF) to a sink",
+        t.elapsed().as_secs_f64() * 1000.0
+    );
+    let t = Instant::now();
+    let dir = std::env::temp_dir().join("npp-bench-snapshot");
+    nn_shared::snapshot::Snapshot::write_document_in(&dir, "engine.txt", &doc).expect("snapshot");
+    println!(
+        "{:<46} {:>10.3} ms",
+        "snapshot of the document",
+        t.elapsed().as_secs_f64() * 1000.0
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 fn main() {
-    let mut args = std::env::args().skip(1);
+    let all: Vec<String> = std::env::args().skip(1).collect();
+    // `bench engine [file]` is the half that needs no device at all.
+    if all.first().map(String::as_str) == Some("engine") {
+        let file = all.get(1).filter(|p| !p.is_empty()).map(PathBuf::from);
+        engine_cases(file.as_deref());
+        return;
+    }
+    let mut args = all.into_iter();
     // An empty first argument means "use the synthetic document".
     let path = args.next().filter(|p| !p.is_empty()).map(PathBuf::from);
     let width: u32 = args.next().and_then(|s| s.parse().ok()).unwrap_or(1920);
@@ -381,17 +499,26 @@ fn main() {
     let cursor_y = if flags.distraction_bare { 400.0 } else { 0.0 };
 
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-        power_preference: wgpu::PowerPreference::HighPerformance,
-        compatible_surface: None,
-        ..Default::default()
-    }))
-    .expect("no GPU adapter");
-    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-        label: Some("bench device"),
-        ..Default::default()
-    }))
-    .expect("request device");
+    // The first adapter that will *make a device*, not the first one offered.
+    // An OpenGL adapter is enumerated on a machine with no display and then
+    // fails the moment a device is asked of it -- `Core(Device(Lost))` -- while
+    // the Vulkan adapters behind it are fine. `request_adapter` picks by
+    // preference and cannot know that, so the choice is made here.
+    let mut chosen = None;
+    for adapter in pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all())) {
+        if let Ok((device, queue)) =
+            pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+                label: Some("bench device"),
+                ..Default::default()
+            }))
+        {
+            chosen = Some((adapter, device, queue));
+            break;
+        }
+    }
+    let Some((adapter, device, queue)) = chosen else {
+        panic!("no adapter on this machine would make a device");
+    };
 
     let info = adapter.get_info();
     println!("adapter: {} ({:?})", info.name, info.backend);
