@@ -445,6 +445,22 @@ impl Instance {
         self.call(index, args)
     }
 
+    /// Calls an exported function with whatever is left of the budget.
+    ///
+    /// What discovery needs and a command does not. `call_export` resets the fuel
+    /// because each command is a fresh piece of work with its own allowance; the
+    /// probe asks one module five questions and up to sixty-four more, so resetting
+    /// per question gave a module that loops inside `npp_name` fifty million
+    /// instructions per question -- half a minute of startup, every launch, for a
+    /// file the reader never asked to run.
+    pub fn call_export_sharing(&mut self, name: &str, args: &[Value]) -> Result<Vec<Value>, Error> {
+        let index = self
+            .module
+            .export_func(name)
+            .ok_or_else(|| Error::NoSuchExport(name.to_owned()))?;
+        self.call(index, args)
+    }
+
     /// Calls a function by index in the function index space.
     pub fn call(&mut self, index: u32, args: &[Value]) -> Result<Vec<Value>, Error> {
         let Self { module, store, host, depth, stack, fuel } = self;
@@ -1879,6 +1895,34 @@ mod tests {
             instance.call_export("nope", &[]),
             Err(Error::NoSuchExport("nope".into()))
         );
+    }
+
+    #[test]
+    fn a_probe_spends_one_budget_across_all_of_its_questions() {
+        // Discovery asks a module for its name, its command count and each
+        // command's name. Each of those used to get the full fifty million
+        // instructions, so a module that loops in `npp_name` cost half a second
+        // per question -- half a minute of startup, every launch, for a file the
+        // reader never asked to run.
+        let body = [0x03, 0x40, 0x0C, 0, 0x0B];
+        let mut instance =
+            Instance::new(module(&[], &[], &body), Box::new(NullHost::default())).unwrap();
+        instance.fuel = 1000;
+        assert_eq!(instance.call_export_sharing("run", &[]), Err(Error::OutOfFuel));
+        // Spent, not handed back: the next question is refused before a single
+        // instruction runs.
+        assert_eq!(instance.fuel, 0);
+        assert_eq!(instance.call_export_sharing("run", &[]), Err(Error::OutOfFuel));
+        // A command still gets its own allowance, which is what `call_export` is
+        // for: the same instance with nothing left answers, because the call
+        // refills before it runs.
+        let mut quick = Instance::new(
+            module(&[], &[ValType::I32], &[0x41, 1]),
+            Box::new(NullHost::default()),
+        )
+        .unwrap();
+        quick.fuel = 0;
+        assert_eq!(quick.call_export("run", &[]), Ok(vec![Value::I32(1)]));
     }
 
     #[test]

@@ -41,9 +41,12 @@ use nn_plugin::host;
 ///
 /// Recursive descent costs one stack frame per level, and a plugin runs in a
 /// module with a fixed stack, so the limit is the difference between a log line
-/// and a trap. Deep enough for any document a person reads, shallow enough that
-/// generated nonsense cannot exhaust the stack.
-const MAX_DEPTH: usize = 512;
+/// and a trap. It also has to be a limit the *interpreter* can reach: the wasm
+/// call depth stops at 128, and one level of this parser costs two calls
+/// (`object` calls `value`, which calls `object`), so a limit of 512 was never
+/// reached -- a document nested two hundred deep trapped the interpreter with
+/// `StackExhausted` and the plugin's own sentence was never said.
+const MAX_DEPTH: usize = 48;
 
 /// The refusals that more than one place can produce, said once so that the two
 /// printers and the check agree on the wording.
@@ -616,6 +619,26 @@ mod tests {
             "}",
         );
         assert_eq!(pretty(&value), expected);
+    }
+
+    #[test]
+    fn a_document_nested_past_the_limit_is_refused_in_this_parser_s_words() {
+        // The limit has to be one the interpreter can reach: a plugin's call depth
+        // stops at 128 and a level of this parser costs two calls, so the 512 this
+        // used to name was never reached -- a deeply nested document trapped the
+        // interpreter with `StackExhausted` instead of saying `nesting is deeper
+        // than this parser allows`.
+        let at_the_limit = format!("{}{}", "[".repeat(MAX_DEPTH), "]".repeat(MAX_DEPTH));
+        assert!(parse(&at_the_limit).is_ok(), "the limit is off by one");
+        let past_it = format!(
+            "{}{}",
+            "[".repeat(MAX_DEPTH + 1),
+            "]".repeat(MAX_DEPTH + 1)
+        );
+        let error = parse(&past_it).expect_err("deeper than the limit");
+        assert!(error.message.contains(DEEP), "{error:?}");
+        // And the numbers stay comfortably under what the interpreter can do.
+        assert!(MAX_DEPTH * 2 < 128, "{MAX_DEPTH} levels is more than 64 calls");
     }
 
     #[test]

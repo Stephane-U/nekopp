@@ -476,7 +476,7 @@ impl Plugin {
         }
         let mut instance = Instance::new(module, host)?;
         let name = instance
-            .call_export(EXPORT_NAME, &[])
+            .call_export_sharing(EXPORT_NAME, &[])
             .ok()
             .and_then(|values| values.first().copied())
             .and_then(Value::as_u32)
@@ -484,7 +484,7 @@ impl Plugin {
             .filter(|name| !name.is_empty())
             .unwrap_or_else(|| fallback.to_owned());
         let count = instance
-            .call_export(EXPORT_COMMAND_COUNT, &[])
+            .call_export_sharing(EXPORT_COMMAND_COUNT, &[])
             .ok()
             .and_then(|values| values.first().copied())
             .and_then(Value::as_i32)
@@ -493,7 +493,7 @@ impl Plugin {
         let mut commands = Vec::new();
         for index in 0..count {
             let name = instance
-                .call_export(EXPORT_COMMAND_NAME, &[Value::I32(index)])
+                .call_export_sharing(EXPORT_COMMAND_NAME, &[Value::I32(index)])
                 .ok()
                 .and_then(|values| values.first().copied())
                 .and_then(Value::as_u32)

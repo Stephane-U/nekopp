@@ -360,19 +360,25 @@ impl Module {
                         // entries are indices or expressions. Only the active
                         // forms put anything in the table, so the passive and
                         // declarative ones are read and dropped.
-                        let (active, table_index) = match flag {
-                            0 | 4 => (true, 0),
-                            2 | 6 => (true, section.u32()?),
-                            1 | 3 | 5 | 7 => (false, 0),
+                        // The eight forms, in the order the spec writes them:
+                        // table index, offset, a byte naming the entries' type,
+                        // then the entries. Which of the four fields is present is
+                        // the whole difference between them, so reading them in
+                        // another order reads a valid module as a broken one.
+                        let table_index = match flag {
+                            2 | 6 => section.u32()?,
+                            0..=7 => 0,
                             _ => return Err(Error::BadModule("unknown element segment")),
                         };
-                        if (1..=3).contains(&flag) {
-                            // A passive or declarative segment still carries an
-                            // element kind byte.
-                            section.u8()?;
-                        }
+                        let active = matches!(flag, 0 | 2 | 4 | 6);
                         let offset = if active { read_offset(&mut section)? } else { 0 };
-                        if flag == 2 || flag == 6 {
+                        // One byte naming the type, in every form but the two that
+                        // imply it: an element kind for 1 to 3 and a reference type
+                        // for 5 to 7, after the offset where the form has one. It
+                        // used to be read before the offset of form 2 and taken for
+                        // the entry count of forms 5 and 7, so a module that writes
+                        // its segments that way was refused with `BadModule`.
+                        if flag != 0 && flag != 4 {
                             section.u8()?;
                         }
                         let n = section.u32()?;
@@ -652,6 +658,43 @@ mod tests {
             offset: 0,
             funcs: vec![Some(0), Some(1)],
         }]);
+    }
+
+    #[test]
+    fn every_form_of_element_segment_is_read_in_the_order_the_spec_writes_it() {
+        // Form 2: table index, offset, element kind, then function indices. The
+        // kind byte was read before the offset here.
+        let mut bytes = empty();
+        bytes.extend_from_slice(&section(
+            9,
+            &[1, 2, 0, 0x41, 0, 0x0B, 0, 2, 0, 1],
+        ));
+        let module = Module::parse(&bytes).expect("form 2 is a valid segment");
+        assert_eq!(module.elements[0].funcs, vec![Some(0), Some(1)]);
+        // Form 3: declarative, element kind, indices -- nothing goes in the table,
+        // so the module parses with no segments at all.
+        let mut bytes = empty();
+        bytes.extend_from_slice(&section(9, &[1, 3, 0, 1, 0]));
+        let module = Module::parse(&bytes).expect("form 3 is a valid segment");
+        assert!(module.elements.is_empty());
+        // Form 5: passive with a reference type and expression entries. The type
+        // byte was taken for the entry count here.
+        let mut bytes = empty();
+        bytes.extend_from_slice(&section(9, &[1, 5, 0x70, 1, 0xD2, 3, 0x0B]));
+        let module = Module::parse(&bytes).expect("form 5 is a valid segment");
+        assert!(module.elements.is_empty());
+        // Form 7: declarative, the same shape.
+        let mut bytes = empty();
+        bytes.extend_from_slice(&section(9, &[1, 7, 0x6F, 0]));
+        let module = Module::parse(&bytes).expect("form 7 is a valid segment");
+        assert!(module.elements.is_empty());
+        // An eighth form is not a form.
+        let mut bytes = empty();
+        bytes.extend_from_slice(&section(9, &[1, 8, 0, 0]));
+        assert_eq!(
+            Module::parse(&bytes),
+            Err(Error::BadModule("unknown element segment"))
+        );
     }
 
     #[test]
