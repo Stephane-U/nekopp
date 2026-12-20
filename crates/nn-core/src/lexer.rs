@@ -173,6 +173,11 @@ impl LexState {
             LexState::BlockComment => 1,
             LexState::String('"') => 2,
             LexState::String('\'') => 3,
+            // A backtick has a byte of its own, past the user-defined constructs.
+            // It used to fall through to `2`, so a JavaScript template literal that
+            // ran past the end of a line came back as a `"` string and the rest of
+            // the template was coloured as ordinary code until a `"` appeared.
+            LexState::String('`') => 16,
             LexState::String(_) => 2,
             // Constructs are numbered from zero and there are at most a dozen,
             // so the byte has room for all of them; the carried line comment
@@ -193,6 +198,7 @@ impl LexState {
             1 => LexState::BlockComment,
             2 => LexState::String('"'),
             3 => LexState::String('\''),
+            16 => LexState::String('`'),
             200 => LexState::UdlLineComment,
             byte if byte >= EMBEDDED_BASE && byte < EMBEDDED_BASE + 128 => LexState::Embedded {
                 region: (byte - EMBEDDED_BASE) >> 4,
@@ -1326,6 +1332,17 @@ mod tests {
             LexState::UdlLineComment
         );
         assert_eq!(LexState::Udl(11).to_u8(), 15);
+        // And a backtick string keeps a byte of its own: squashed onto `"` it came
+        // back as the wrong string, and a JavaScript template that ran past the end
+        // of a line was coloured as ordinary code from there on.
+        assert_eq!(
+            LexState::from_u8(LexState::String('`').to_u8()),
+            LexState::String('`')
+        );
+        assert_ne!(
+            LexState::String('`').to_u8(),
+            LexState::String('"').to_u8()
+        );
     }
 
     #[test]
@@ -1751,6 +1768,31 @@ mod tests {
         assert_eq!(styles[3], style::STRING);
         assert_eq!(at(text, &styles, "1"), style::NUMBER);
         assert_eq!(state, LexState::Embedded { region: 0, inner: SUB_NORMAL });
+    }
+
+    #[test]
+    fn a_template_string_carries_its_backtick_across_a_line() {
+        // JavaScript is the one C-family language whose strings may be opened with
+        // a backtick and run past the end of the line. The state byte squashed that
+        // onto `"`, so the next line of the template was read as a double-quoted
+        // string: it ended at the first `"` in the template and the rest of it was
+        // coloured as code.
+        let mut lexer = ConfigLexer::new(spec("JavaScript"));
+        let (styles, state) = lexer.lex_line("const s = `one", LexState::Normal);
+        assert_eq!(styles[11], style::STRING);
+        assert_eq!(state, LexState::String('`'));
+        // What the document stores per line is the byte, so the round trip is what
+        // decides how the next line is read.
+        let carried = LexState::from_u8(state.to_u8());
+        assert_eq!(carried, LexState::String('`'));
+        let text = "two` + 1";
+        let (styles, state) = lexer.lex_line(text, carried);
+        // The template's tail is a string, which is the whole point: read as a
+        // `"` string instead, this line has nothing to close it on and is coloured
+        // as code.
+        assert_eq!(at(text, &styles, "two"), style::STRING);
+        assert_eq!(state, LexState::Normal);
+        assert_eq!(at(text, &styles, "1"), style::NUMBER);
     }
 
     #[test]
