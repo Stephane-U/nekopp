@@ -113,16 +113,49 @@ pub fn simple_backup_path(path: &Path) -> PathBuf {
 /// `main.rs` in different projects must not share one backup. A drive colon goes
 /// the same way, and a leading separator is dropped so the name does not start
 /// with the separator character.
+///
+/// The path is read as bytes rather than through `to_string_lossy`, which maps
+/// every byte that is not UTF-8 to the same `U+FFFD`: two files whose names
+/// differed only there encoded to one stem, and the pruner then deleted one
+/// file's generations as if they were the other's. A byte that is not text is
+/// written `%XX`, and a real `%` is written `%25`, so the encoding is injective
+/// and the name is still a name.
 pub fn encode_path(path: &Path) -> String {
-    let text = path.to_string_lossy();
-    let mut out = String::with_capacity(text.len());
-    for ch in text.chars() {
-        match ch {
-            '/' | '\\' | ':' => out.push('@'),
-            _ => out.push(ch),
+    let bytes = path.as_os_str().as_encoded_bytes();
+    let mut out = String::with_capacity(bytes.len());
+    let mut rest = bytes;
+    while !rest.is_empty() {
+        match std::str::from_utf8(rest) {
+            Ok(text) => {
+                push_encoded_path(&mut out, text);
+                break;
+            }
+            Err(error) => {
+                let good = error.valid_up_to();
+                if let Ok(text) = std::str::from_utf8(&rest[..good]) {
+                    push_encoded_path(&mut out, text);
+                }
+                let bad = error.error_len().unwrap_or(rest.len() - good);
+                for byte in &rest[good..good + bad] {
+                    out.push_str(&format!("%{byte:02X}"));
+                }
+                rest = &rest[good + bad..];
+            }
         }
     }
     out.trim_start_matches('@').to_string()
+}
+
+/// The printable half of [`encode_path`]: separators become `@`, and a `%` is
+/// escaped so a name that already holds one cannot be mistaken for an escape.
+fn push_encoded_path(out: &mut String, text: &str) {
+    for ch in text.chars() {
+        match ch {
+            '/' | '\\' | ':' => out.push('@'),
+            '%' => out.push_str("%25"),
+            _ => out.push(ch),
+        }
+    }
 }
 
 /// A short, stable hash of a string, as eight lowercase hex digits.
@@ -136,6 +169,22 @@ pub fn short_hash(text: &str) -> String {
         hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     }
     format!("{:08x}", hash & 0xffff_ffff)
+}
+
+/// `text`, cut to at most `budget` bytes on a character boundary.
+///
+/// A byte budget rather than a character one because it is the file system that
+/// counts, and cutting a character in half would make the name invalid UTF-8 on
+/// the systems that insist on it.
+fn clip(text: &str, budget: usize) -> &str {
+    if text.len() <= budget {
+        return text;
+    }
+    let mut end = budget;
+    while end > 0 && !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
 }
 
 /// Where a verbose backup of `path` goes, inside `dir`.
@@ -153,7 +202,13 @@ pub fn verbose_backup_path(dir: &Path, path: &Path, stamp: &str) -> PathBuf {
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_else(|| "file".to_string());
-        format!("{file}@{}@{stamp}.bak", short_hash(&encoded))
+        // Clipped, not kept whole: a two-hundred-and-fifty-byte file name plus a
+        // hash and a stamp is more than NAME_MAX allows, so every copy of a file
+        // with a long name failed with `ENAMETOOLONG` and the save went ahead
+        // unprotected -- which is the one thing this module promises not to do.
+        // The hash carries the uniqueness; the readable part is only a courtesy.
+        let readable = clip(&file, MAX_NAME);
+        format!("{readable}@{}@{stamp}.bak", short_hash(&encoded))
     };
     dir.join(name)
 }
@@ -259,8 +314,11 @@ fn backup_stem(name: &str) -> Option<&str> {
     let (stem, stamp) = name.rsplit_once('@')?;
     // A stamp is `YYYYMMDD-HHMMSS`. Anything else is not one of ours, and
     // deleting a file we did not write would be a poor way to save space.
-    let looks_like_stamp = stamp.len() == 15
-        && stamp.as_bytes()[8] == b'-'
+    // `YYYYMMDD-HHMMSS` was the whole shape; `YYYYMMDD-HHMMSSmmm` is what a
+    // backup is named with now. Both are recognised, because the older backups in
+    // a reader's directory still have to be pruned rather than kept forever.
+    let looks_like_stamp = (stamp.len() == 15 || stamp.len() == 18)
+        && stamp.as_bytes().get(8) == Some(&b'-')
         && stamp
             .chars()
             .enumerate()
@@ -387,6 +445,75 @@ mod tests {
             path,
             PathBuf::from("/backup/home@me@main.rs@20240102-030405.bak")
         );
+    }
+
+    #[test]
+    fn a_name_that_is_itself_too_long_is_clipped_in_the_fallback() {
+        // The fallback kept the raw file name and hung a hash and a stamp on it,
+        // so a two-hundred-and-fifty-byte name produced a backup name no file
+        // system accepts: every copy failed with `ENAMETOOLONG` and the save went
+        // ahead unprotected.
+        let long = format!("{}.txt", "n".repeat(250));
+        let path = PathBuf::from("/deep").join(&long);
+        let backup = verbose_backup_path(Path::new("/b"), &path, "20240102-030405000");
+        let name = backup.file_name().unwrap().to_string_lossy().into_owned();
+        assert!(name.len() <= 160, "{} bytes: {name}", name.len());
+        assert!(name.ends_with("@20240102-030405000.bak"), "{name}");
+        // Two files whose names differ only past the clip still get two names,
+        // because the hash is taken over the whole path.
+        let other = PathBuf::from("/deep").join(format!("{}.txz", "n".repeat(250)));
+        assert_ne!(
+            verbose_backup_path(Path::new("/b"), &path, "20240102-030405000"),
+            verbose_backup_path(Path::new("/b"), &other, "20240102-030405000")
+        );
+    }
+
+    #[test]
+    fn a_name_that_is_not_text_keeps_its_own_backup() {
+        // `to_string_lossy` mapped every byte that is not UTF-8 to one `U+FFFD`,
+        // so two names differing only there encoded to one stem and the pruner
+        // deleted one file's generations as the other's.
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            let one = PathBuf::from(std::ffi::OsStr::from_bytes(b"/src/foo\xff.txt"));
+            let two = PathBuf::from(std::ffi::OsStr::from_bytes(b"/src/foo\xfe.txt"));
+            assert_ne!(encode_path(&one), encode_path(&two));
+            assert_eq!(encode_path(&one), "src@foo%FF.txt");
+            // And a real `%` cannot be mistaken for an escape.
+            assert_eq!(encode_path(Path::new("/src/foo%FF.txt")), "src@foo%25FF.txt");
+        }
+    }
+
+    #[test]
+    fn two_saves_within_one_second_keep_two_generations() {
+        // The stamp was the second alone, so a double `Ctrl+S` -- or an autosave
+        // and a save -- wrote one file where `Keep 2 generations` promised two.
+        // `backup_stamp` carries the millisecond; this pins that two stamps that
+        // differ there are two files, and that both are recognised by the pruner
+        // as the same file's.
+        let dir = temp_dir("millis");
+        let file = dir.join("notes.txt");
+        std::fs::write(&file, "one\n").unwrap();
+        let first =
+            backup_before_save(BackupMode::Verbose, &file, None, &dir, "20240102-030405111")
+                .unwrap()
+                .expect("the first copy");
+        let second =
+            backup_before_save(BackupMode::Verbose, &file, None, &dir, "20240102-030405222")
+                .unwrap()
+                .expect("the second copy");
+        assert_ne!(first, second);
+        assert!(first.is_file() && second.is_file());
+        // The pruner groups them as one file's generations, and keeps the newer.
+        assert_eq!(prune_backups(&dir, 1).unwrap(), 1);
+        assert!(second.is_file(), "the newer generation was pruned");
+        assert!(!first.is_file(), "the older generation survived");
+        // A stamp of the older shape is still one of ours, so old backups prune.
+        assert!(backup_stem("x@20240102-030405.bak").is_some());
+        assert!(backup_stem("x@20240102-030405111.bak").is_some());
+        assert!(backup_stem("x@2024010-030405.bak").is_none());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

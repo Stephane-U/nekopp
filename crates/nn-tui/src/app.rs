@@ -4382,7 +4382,7 @@ impl App {
     /// front-ends from disagreeing about what a backup is.
     fn keep_previous(&self, path: &Path) -> Option<String> {
         let own = nn_core::paths::config_file("backup").unwrap_or_default();
-        let stamp = nn_core::file_stamp(nn_core::now_secs());
+        let stamp = nn_core::backup_stamp();
         match nn_shared::backup::before_save(&self.settings, path, &own, &stamp) {
             nn_shared::backup::Kept::Trouble(reason) => Some(reason),
             nn_shared::backup::Kept::Nothing | nn_shared::backup::Kept::Copy(_) => None,

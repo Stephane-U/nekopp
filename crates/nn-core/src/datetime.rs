@@ -87,6 +87,22 @@ pub fn file_stamp(utc: i64) -> String {
     out
 }
 
+/// Formats the moment as `YYYYMMDD-HHMMSSmmm`, for a backup's file name.
+///
+/// The second alone was the whole stamp, so two saves inside one second -- a
+/// double `Ctrl+S`, an autosave followed by a save -- wrote one file where the
+/// `Keep N generations` row had promised two. The millisecond keeps the width
+/// fixed and the order chronological, which is what lets the pruner sort by name
+/// to find the newest; it does not make the name unique, and does not need to:
+/// three more digits put the collision at a save loop rather than at a habit.
+pub fn backup_stamp() -> String {
+    let millis = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|since| since.subsec_millis())
+        .unwrap_or(0);
+    format!("{}{:03}", file_stamp(now_secs()), millis)
+}
+
 /// Formats `utc` as local time using a `strftime`-style pattern.
 ///
 /// Only the conversions a date stamp in a text file plausibly needs are

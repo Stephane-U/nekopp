@@ -74,7 +74,7 @@ pub use complete::{
     declarations_of, functions as scan_functions, matching as matching_words, params_of,
     path_prefix, prefix_range, Call, Function, MAX_CANDIDATES,
 };
-pub use datetime::{clock_stamp, file_stamp, local_stamp, now_secs, utc_stamp};
+pub use datetime::{backup_stamp, clock_stamp, file_stamp, local_stamp, now_secs, utc_stamp};
 pub use document::{
     fold_number, is_fold_header, is_fold_white, DiskChange, Document, FileStamp, FoldLevel, Marker,
     Style, BOOKMARK, FOLD_LEVEL_BASE, FOLD_LEVEL_HEADERFLAG, FOLD_LEVEL_NUMBERMASK,

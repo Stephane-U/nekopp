@@ -51,7 +51,7 @@ use nn_shared::nppshortcuts;
 use nn_app::themes;
 use nn_core::run::{RunCommand, RunContext};
 use nn_core::{
-    file_stamp, lines, now_secs, path_prefix, prefix_range,
+    lines, path_prefix, prefix_range,
     parse_query, split_replacement,
     Document, Editor, Encoding, EolMode, FindInFiles, Highlighter, Macro, Motion,
     Find, Projects, Repeat, Step, Tree, Typed, UdlSet, Which,
@@ -280,7 +280,9 @@ fn portal_filters(langs: &nn_core::UdlSet) -> Vec<nn_app::portal::Filter> {
 /// editor that will not save because a directory is full, which loses more than
 /// it protects.
 fn backup_before_write(path: &Path, settings: &Settings) {
-    let stamp = file_stamp(now_secs());
+    // To the millisecond: two saves inside one second used to write one file
+    // where `Keep N generations` had promised two.
+    let stamp = nn_core::backup_stamp();
     if let nn_shared::backup::Kept::Trouble(reason) =
         nn_shared::backup::before_save(settings, path, &backup_dir(), &stamp)
     {
