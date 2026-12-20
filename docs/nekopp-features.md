@@ -2764,6 +2764,15 @@ coloured by an older build has to be re-read. A table's pipes and a line of `=`
 under a title are deliberately left plain: both are far more often text than
 structure, and a colour in the wrong place is worse than none.
 
+A language that declares no keyword, no line comment and no quote has nothing
+for the table's walk to recognise at all, and painting its punctuation as
+operators is how a page becomes confetti. `Diff`, `Intel HEX`, `S-Record` and
+`Tektronix extended HEX` are read as prose for that reason: a block marker if
+the entry has one, and nothing else. The four are named in
+`nn_core::lexer`'s tests and the table is held against that list, so a new
+language added with nothing to recognise is a red test rather than a release
+of one colour per few characters.
+
 The lexer is stateful because constructs span lines: a block comment opened on
 line 3 is still a comment on line 40, and a raw string can carry its own quoting
 across a hundred lines. The lexer emits one style byte per character, using the

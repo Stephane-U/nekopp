@@ -374,7 +374,7 @@ mod tests {
             .collect()
     }
 
-    /// A table row from the audit report that looked scrambled on screen.
+    /// A table row of the kind a page of prose is made of.
     const TABLE_ROW: &str =
         "| **CRITICAL** | Reachable abort of the shipped binary (panic = abort) |";
 

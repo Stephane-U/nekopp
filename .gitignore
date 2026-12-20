@@ -29,6 +29,12 @@
 !*/*/README.md
 !docs/nekopp-features.md
 
+# A report handed in from outside is working notes like any other, and the
+# `*.md` rule above already covers it. This pattern keeps such a file covered
+# if that rule is ever narrowed, without naming any one of them: what arrives
+# from outside is the owner's to keep and not the tree's to record.
+/report_*.md
+
 # dpkg-buildpackage leaves its staging area and bookkeeping in debian/. None of
 # it is source: `debian/npp/` is the package being assembled, and the rest is
 # debhelper's record of what it has already done.

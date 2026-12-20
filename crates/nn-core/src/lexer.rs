@@ -409,6 +409,17 @@ pub struct ConfigLexer {
     /// is therefore not read by the table below: [`crate::markdown`] is the
     /// lexer, and it says there why a page of English needs one of its own.
     markdown: bool,
+    /// Whether this language declares nothing for the walk below to recognise.
+    ///
+    /// No keyword, no line comment and no quote is a language of text: a diff,
+    /// a hex record, a page of prose. Its punctuation is part of the text and
+    /// not a token class, so painting `|`, `(` and `,` in the operator colour
+    /// and the digits between them in the number colour is one colour per few
+    /// characters -- which is what shipped for Markdown in 0.16.0, where one
+    /// table row of a report wore sixteen colours on seventy-two characters.
+    /// Such a language is read as prose: its block markers, if it declares
+    /// any, and nothing else.
+    prose: bool,
     /// The words the user added to this language, if any.
     ///
     /// One `Arc` shared with the layer read at startup, not a copy of the
@@ -430,6 +441,7 @@ impl ConfigLexer {
                 error_list: false,
                 ms_dos: false,
                 markdown: false,
+                prose: declares_nothing(spec),
                 words: crate::lang::user_words(spec),
             },
             None => Self::plain(spec),
@@ -450,6 +462,7 @@ impl ConfigLexer {
             error_list: spec.name == crate::errorlist::LANGUAGE,
             ms_dos: spec.name == crate::nfo::LANGUAGE,
             markdown: spec.name == crate::markdown::LANGUAGE,
+            prose: declares_nothing(spec),
             words: crate::lang::user_words(spec),
         }
     }
@@ -636,6 +649,12 @@ impl ConfigLexer {
             if self.line_comment_at(chars, i) {
                 styles[i..].fill(style::COMMENT);
                 return (styles, LexState::Normal);
+            }
+            // A language of text has nothing below to find: what is left of the
+            // line is the text itself, and the styles stay as they were made.
+            if self.prose {
+                i += 1;
+                continue;
             }
 
             let c = chars[i];
@@ -1127,6 +1146,17 @@ fn declares_a_function(chars: &[char], at: usize) -> bool {
 }
 
 /// Whether `c` is drawn as punctuation.
+/// Whether a language's entry declares no token class at all.
+///
+/// Three markers decide it: the words that carry a colour, the line comment,
+/// and the quotes. A language with none of the three has nothing for the walk
+/// to recognise, so it is read as prose -- see [`ConfigLexer::prose`]. A block
+/// comment does not count: it is the one marker prose really has (`<!-- -->`),
+/// and painting its pair is the difference between a comment and a sentence.
+fn declares_nothing(spec: &crate::lang::LangSpec) -> bool {
+    spec.keywords.is_empty() && spec.line.is_empty() && spec.quotes.is_empty()
+}
+
 fn is_operator(c: char) -> bool {
     "(){}[]<>+-*/%=!&|^~?:;,.@$".contains(c)
 }
@@ -2040,5 +2070,86 @@ mod tests {
         let (styles, state) = lexer.lex_line("closes here", again);
         assert_eq!(state, LexState::String('`'));
         assert!(styles.iter().all(|&s| s == crate::markdown::CODE));
+    }
+
+    /// The languages whose entry declares no token class, so they are prose.
+    ///
+    /// Written out rather than derived, so that adding a language with nothing
+    /// to recognise is a decision somebody makes here and not an accident: the
+    /// test below holds this list against the table, and the walk that paints
+    /// punctuation never sees these. Markdown is not on it because it has a
+    /// lexer of its own ([`crate::markdown`]); nor are the error list and
+    /// MS-DOS Style, for the same reason.
+    const PROSE: [&str; 4] = [
+        "Diff",
+        "Intel HEX",
+        "S-Record",
+        "Tektronix extended HEX",
+    ];
+
+    #[test]
+    fn the_prose_languages_are_the_ones_that_declare_nothing() {
+        let mut table: Vec<&str> = crate::lang::LANGS
+            .iter()
+            .filter(|spec| spec.keywords.is_empty() && spec.line.is_empty() && spec.quotes.is_empty())
+            .map(|spec| spec.name)
+            .filter(|name| {
+                *name != crate::errorlist::LANGUAGE
+                    && *name != crate::nfo::LANGUAGE
+                    && *name != crate::markdown::LANGUAGE
+            })
+            .collect();
+        table.sort_unstable();
+        let mut listed = PROSE.to_vec();
+        listed.sort_unstable();
+        assert_eq!(table, listed);
+    }
+
+    #[test]
+    fn a_prose_language_paints_no_punctuation() {
+        // The row that made Markdown look scrambled: sixteen of its seventy-two
+        // characters wore a colour when the walk painted code.
+        let text = "| **CRITICAL** | Reachable abort (panic = abort), 60,237 lines |";
+        for name in PROSE {
+            let mut lexer = ConfigLexer::new(spec(name));
+            let (styles, state) = lexer.lex_line(text, LexState::Normal);
+            assert_eq!(state, LexState::Normal, "{name}");
+            assert_eq!(styles.len(), text.chars().count(), "{name}");
+            let painted: String = text
+                .chars()
+                .zip(&styles)
+                .filter(|(_, style)| **style != style::DEFAULT)
+                .map(|(c, _)| c)
+                .collect();
+            assert_eq!(painted, "", "{name} painted {painted:?}");
+        }
+    }
+
+    #[test]
+    fn every_language_with_keywords_paints_one_of_its_own() {
+        // A table entry whose words never match is a language that highlights
+        // nothing, which is the same class of surprise as one that highlights
+        // everything. The first word of the entry is the cheapest witness.
+        //
+        // A language with a region -- PHP, HTML, a page's JavaScript -- is
+        // skipped: its words only apply inside the region, and this test has no
+        // way to spell the opener. `every_region_lexes_every_part_of_the_file_
+        // without_panicking` walks those instead.
+        for spec in crate::lang::LANGS.iter() {
+            if crate::embedded::embedding(spec.name).is_some() {
+                continue;
+            }
+            let Some(word) = spec.keywords.first() else {
+                continue;
+            };
+            let mut lexer = ConfigLexer::new(spec);
+            let (styles, _) = lexer.lex_line(word, LexState::Normal);
+            assert_eq!(styles.len(), word.chars().count(), "{}", spec.name);
+            assert!(
+                styles.iter().all(|&style| style != style::DEFAULT),
+                "{} does not paint its own keyword {word:?}",
+                spec.name
+            );
+        }
     }
 }
