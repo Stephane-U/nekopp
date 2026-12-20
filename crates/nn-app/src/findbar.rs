@@ -573,6 +573,13 @@ pub struct FindBar {
     pub current: Option<usize>,
     /// A compile error, shown in place of the match count.
     pub error: Option<String>,
+    /// The count was not taken for this query, because counting was too dear.
+    ///
+    /// A large file gets no scan per keystroke, and a counter that said
+    /// `no match` over an uncounted file would be a claim the bar has not
+    /// earned. The slot stays empty until a search that was actually run fills
+    /// it, which is the same state the terminal's bar calls `press Enter`.
+    count_deferred: bool,
     compiled: Option<Search>,
     stale: bool,
     family: Family<'static>,
@@ -655,6 +662,7 @@ impl FindBar {
             matches: Vec::new(),
             current: None,
             error: None,
+            count_deferred: false,
             compiled: None,
             stale: true,
             family,
@@ -984,6 +992,9 @@ impl FindBar {
         if !self.is_active() {
             return;
         }
+        // A scan is being run, so whatever the last keystroke declined to count
+        // is about to be counted.
+        self.count_deferred = false;
         if self.stale {
             self.stale = false;
             match Search::new(self.query.text(), self.options)
@@ -1014,6 +1025,28 @@ impl FindBar {
         } else if self.current.is_none_or(|i| i >= self.matches.len()) {
             self.current = Some(0);
         }
+    }
+
+    /// Drops the hits without touching the compiled pattern.
+    ///
+    /// What a large file gets from a keystroke: the count is a pass over the
+    /// whole document, and one more letter in the field is not worth one. The
+    /// pattern stays compiled, so the Enter that asks for the count outright
+    /// does not pay for it twice.
+    pub fn clear_matches(&mut self) {
+        self.matches.clear();
+        self.current = None;
+    }
+
+    /// Drops the hits and leaves the counter blank, because no scan was made.
+    ///
+    /// What a large file gets from a keystroke: the count is a pass over the
+    /// whole document, and one more letter in the field is not worth one. The
+    /// pattern stays compiled, so the Enter that asks for the count outright
+    /// does not pay for it twice.
+    pub fn defer_count(&mut self) {
+        self.clear_matches();
+        self.count_deferred = true;
     }
 
     /// The match the caret is on.
@@ -1467,6 +1500,12 @@ impl FindBar {
             };
         }
         if self.query.text().is_empty() {
+            return String::new();
+        }
+        if self.count_deferred {
+            // Not counted, so not called anything: an empty slot asks the
+            // reader for the Enter that does the scan, where `no match` would
+            // answer a question the bar never asked.
             return String::new();
         }
         if self.matches.is_empty() {
@@ -2055,6 +2094,43 @@ mod tests {
         let mut doc = Document::new();
         doc.set_text(text);
         doc
+    }
+
+    #[test]
+    fn clearing_the_hits_keeps_the_pattern_so_the_next_refresh_is_a_scan_only() {
+        // What a large file gets per keystroke: no count, and no recompile on
+        // the Enter that asks for one. The hits go, the pattern stays.
+        let mut bar = bar();
+        bar.open_find();
+        for c in "ab".chars() {
+            bar.insert_char(c);
+        }
+        let doc = doc("ab ab ab");
+        bar.refresh_within(&doc, None);
+        assert_eq!(bar.matches.len(), 3);
+        bar.clear_matches();
+        assert!(bar.matches.is_empty());
+        assert_eq!(bar.current_match(), None);
+        // The same bar, without retyping, finds the same three again.
+        bar.refresh_within(&doc, None);
+        assert_eq!(bar.matches.len(), 3);
+    }
+
+    #[test]
+    fn a_deferred_count_leaves_the_slot_blank_rather_than_claiming_no_match() {
+        // What a large file gets: the hits go, and the counter says nothing
+        // until a scan that was actually run fills it again. `no match` over an
+        // uncounted document would be an answer the bar did not have.
+        let mut bar = bar();
+        bar.open_find();
+        for c in "ab".chars() {
+            bar.insert_char(c);
+        }
+        bar.defer_count();
+        assert_eq!(bar.count_label(), "");
+        let doc = doc("ab ab ab");
+        bar.refresh_within(&doc, None);
+        assert_eq!(bar.count_label(), "1/3");
     }
 
     #[test]

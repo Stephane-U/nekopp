@@ -1135,6 +1135,9 @@ pub struct App {
     /// interval says. Unsaved text is the work a crash actually costs, and
     /// until this existed the terminal kept that work in memory alone.
     last_snapshot: std::time::Instant,
+    /// The dirty buffers as the last tick left them: path and revision each.
+    /// The window keeps the same key for the same reason.
+    snapshot_key: Vec<(Option<PathBuf>, u64)>,
     /// The autosave interval as it was when the timer was last read.
     ///
     /// Kept so the one moment worth acting on can be told from every later
@@ -1668,6 +1671,31 @@ impl App {
     /// press that ends a line.
     pub fn save_snapshot(&mut self) {
         self.last_snapshot = std::time::Instant::now();
+        // Nothing has moved since the last tick: the dirty buffers are the ones
+        // it already wrote, at the revisions it wrote. Rewriting them would copy
+        // every dirty document and write it again for no new bytes -- the
+        // window's rule, and the reason it exists.
+        let now_key: Vec<(Option<PathBuf>, u64)> = self
+            .tabs
+            .iter()
+            .chain(
+                self.other
+                    .as_ref()
+                    .map(|pane| pane.tabs.iter())
+                    .into_iter()
+                    .flatten(),
+            )
+            .filter(|tab| tab.editor.doc.is_dirty())
+            .map(|tab| {
+                (
+                    tab.editor.doc.path().map(Path::to_path_buf),
+                    tab.editor.doc.revision(),
+                )
+            })
+            .collect();
+        if !now_key.is_empty() && now_key == self.snapshot_key {
+            return;
+        }
         let mut lost = false;
         let second = self
             .other
@@ -1709,6 +1737,7 @@ impl App {
             // Nothing unsaved, so any snapshot on disk is stale. Clearing it here
             // is what stops a clean exit from restoring buffers already saved.
             nn_shared::snapshot::Snapshot::clear();
+            self.snapshot_key.clear();
             return;
         }
         if let Err(error) = (nn_shared::snapshot::Snapshot { entries }).save() {
@@ -1718,6 +1747,8 @@ impl App {
                 &format!("the unsaved buffers could not be written aside: {error}"),
                 true,
             );
+        } else {
+            self.snapshot_key = now_key;
         }
     }
 
@@ -1975,6 +2006,7 @@ impl App {
             plugin_field: None,
             quit_armed: false,
             last_snapshot: std::time::Instant::now(),
+            snapshot_key: Vec::new(),
             autosave_was: autosave,
             quit: false,
         };

@@ -1807,6 +1807,15 @@ struct State {
     /// the user edits the preference, and comparing an elapsed time against the
     /// current interval needs no bookkeeping when that happens.
     last_snapshot: std::time::Instant,
+    /// What each pane's change-history strip was built from, so a frame that
+    /// changed nothing does not build it again.
+    margin_key: [Option<(usize, usize, usize, u64)>; 2],
+    /// The dirty buffers as the last tick left them: path and revision each.
+    ///
+    /// Compared before a tick writes anything, so an autosave over a document
+    /// nobody has touched costs a walk of the tab list rather than a copy and a
+    /// rewrite of every dirty buffer.
+    snapshot_key: Vec<(Option<PathBuf>, u64)>,
     /// Whether the language and font-script warnings are still waiting for the
     /// document to be on screen before they are said.
     reports_pending: bool,
@@ -3052,6 +3061,8 @@ impl State {
             chrome: Chrome::new(Mode::Normal),
             ui,
             last_snapshot: std::time::Instant::now(),
+            margin_key: [None; 2],
+            snapshot_key: Vec::new(),
             // The language and font-script warnings are asked for after the first
             // frame rather than before it: the script scan reads the whole font
             // system, and a warning about a missing font is not worth a frame.
@@ -4324,6 +4335,25 @@ impl State {
     /// in place rather than cleared over.
     fn snapshot_now(&mut self) -> bool {
         self.last_snapshot = std::time::Instant::now();
+        // What the last tick wrote, as (path, revision) per dirty buffer. A tick
+        // whose dirty buffers have not moved since the last one has nothing to
+        // write: without this the autosave copied and rewrote every dirty
+        // document on every tick, forever, on the frame thread -- a 200 MB
+        // buffer being a 200 MB copy and a 200 MB write every few seconds while
+        // the reader was still typing in front of it.
+        let now_key: Vec<(Option<PathBuf>, u64)> = self
+            .all_tabs()
+            .filter(|tab| tab.editor.doc.is_dirty())
+            .map(|tab| {
+                (
+                    tab.editor.doc.path().map(Path::to_path_buf),
+                    tab.editor.doc.revision(),
+                )
+            })
+            .collect();
+        if !now_key.is_empty() && now_key == self.snapshot_key {
+            return true;
+        }
         let mut entries = Vec::new();
         let mut lost = false;
         for tab in self.all_tabs() {
@@ -4360,6 +4390,7 @@ impl State {
             // here is what stops a clean exit from restoring buffers the user
             // already saved.
             Snapshot::clear();
+            self.snapshot_key.clear();
             self.close_warned = false;
             return true;
         }
@@ -4367,6 +4398,7 @@ impl State {
             Ok(()) => {
                 // A set that was written clears the warning a refused close put
                 // up: the disk came back, and the next close is an ordinary one.
+                self.snapshot_key = now_key;
                 self.close_warned = false;
                 true
             }
@@ -6760,6 +6792,7 @@ impl State {
         // document is not coloured whole when its tab is built, so a frame that
         // scrolled into lines nobody had read is what writes them.
         style_page(&mut self.tabs[active], &mut self.plugins);
+        let change_history = self.settings.change_history;
         if let Some(other) = self.other.as_mut() {
             let other_active = other.active;
             style_page(&mut other.tabs[other_active], &mut self.plugins);
@@ -6768,12 +6801,13 @@ impl State {
         // views: the strip is a function of a tab's steps and its save point, and
         // a view that kept its own copy would be a second answer to a question
         // this frame is the only thing that can answer.
-        let margin = nn_shared::changelog::Margin::of(
-            self.tabs[active].editor.history(),
-            self.tabs[active].editor.redo_history(),
+        Self::build_change_margin(
+            &self.tabs[active].editor,
             self.tabs[active].saved_depth,
+            &mut self.view,
+            &mut self.margin_key[0],
+            self.settings.change_history,
         );
-        self.view.set_change_margin(margin);
         // What a plugin put on the page: a bar in the margin and a range
         // coloured. Handed over the way the bars are -- from the tab, per
         // frame -- because a mark belongs to the text it was put on.
@@ -6781,12 +6815,13 @@ impl State {
             .set_plugin_marks(self.tabs[active].plugin_marks.clone());
         if let Some(other) = self.other.as_mut() {
             let other_active = other.active;
-            let margin = nn_shared::changelog::Margin::of(
-                other.tabs[other_active].editor.history(),
-                other.tabs[other_active].editor.redo_history(),
+            Self::build_change_margin(
+                &other.tabs[other_active].editor,
                 other.tabs[other_active].saved_depth,
+                &mut other.view,
+                &mut self.margin_key[1],
+                change_history,
             );
-            other.view.set_change_margin(margin);
             other
                 .view
                 .set_plugin_marks(other.tabs[other_active].plugin_marks.clone());
@@ -7065,6 +7100,48 @@ impl State {
             other.smart_key = (other.active, key);
             other.view.set_smart(ranges);
         }
+    }
+
+    /// Builds the change-history bars for one pane, when there is a reason to.
+    ///
+    /// `Margin::of` walks the undo and redo stacks, re-reads every step's own
+    /// strings and builds a timeline -- per pane, per frame, whether or not the
+    /// strip is drawn and whether or not anything moved since the last frame.
+    /// The key is what the answer depends on: the two stack lengths, the save
+    /// point, and the document revision, which is what moves when a step's text
+    /// grows. Off, the strip is cleared once and then left alone.
+    ///
+    /// An associated function taking the parts rather than a method on the
+    /// window: both panes call it, and one of them is reached through a borrow
+    /// of `self.other` that a `&mut self` method could not take.
+    fn build_change_margin(
+        editor: &Editor,
+        saved_depth: usize,
+        view: &mut EditorView,
+        key: &mut Option<(usize, usize, usize, u64)>,
+        on: bool,
+    ) {
+        if !on {
+            if key.take().is_some() {
+                view.set_change_margin(nn_shared::changelog::Margin::default());
+            }
+            return;
+        }
+        let wanted = (
+            editor.history().len(),
+            editor.redo_history().len(),
+            saved_depth,
+            editor.doc.revision(),
+        );
+        if *key == Some(wanted) {
+            return;
+        }
+        view.set_change_margin(nn_shared::changelog::Margin::of(
+            editor.history(),
+            editor.redo_history(),
+            saved_depth,
+        ));
+        *key = Some(wanted);
     }
 
     /// The search bar's own two matching rules, which the third smart-row hands
@@ -8156,6 +8233,23 @@ impl State {
         self.settings.save();
     }
 
+    /// The bar re-counted after a keystroke: not in a large file.
+    ///
+    /// The terminal's bar has done this since it was written -- typing in a file
+    /// past the ceiling does not count matches, because the count is a pass over
+    /// the whole document and one more letter in the field is not worth one;
+    /// Enter and Find Next ask for the count outright and pay for it. The window
+    /// had no such rule, and on top of that ran its refresh twice per keystroke:
+    /// once here and once inside `follow_incremental`.
+    fn refresh_find_typed(&mut self) {
+        if self.tab().editor.is_large() {
+            self.find.defer_count();
+            self.view.set_matches(Vec::new(), None);
+            return;
+        }
+        self.refresh_find();
+    }
+
     fn refresh_find(&mut self) {
         let active = self.active;
         let within = if self.find.in_selection {
@@ -8258,7 +8352,6 @@ impl State {
         if let Some(range) = self.find.next_from(anchor) {
             self.goto_match(range);
         }
-        self.refresh_find();
     }
 
     /// Selects a match and scrolls it into view.
@@ -8513,7 +8606,7 @@ impl State {
                     .unwrap_or_default();
                 let pasted = self.find.insert_paste(&pasted);
                 if pasted.inserted {
-                    self.refresh_find();
+                    self.refresh_find_typed();
                     self.follow_incremental();
                 }
                 // What the field could not hold is said out loud: the pattern
@@ -8542,7 +8635,7 @@ impl State {
                     for c in printable.chars() {
                         self.find.insert_char(c);
                     }
-                    self.refresh_find();
+                    self.refresh_find_typed();
                     self.follow_incremental();
                     redraw(self);
                     true
