@@ -212,9 +212,12 @@ fn run(args: &nn_shared::cli::Args) -> std::io::Result<()> {
                     at += used;
                     app.handle(key);
                 }
-                // A sequence this shell does not know: skip its first byte and
-                // try again, so one unknown key cannot wedge the loop.
-                None => at += 1,
+                // A sequence this shell does not know is skipped whole: an
+                // unknown CSI's tail is printable, and one byte at a time
+                // typed `[2~` into the document when Insert was pressed. A byte
+                // that starts no sequence at all is still one byte a time, so a
+                // stray byte cannot wedge the loop.
+                None => at += keys::unknown_sequence(&pending[at..]).unwrap_or(1),
             }
         }
         pending.drain(..at);

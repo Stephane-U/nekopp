@@ -58,6 +58,26 @@ use crate::palette::Tone;
 use crate::screen::{draw_frame, Grid};
 use crate::split::Rect;
 
+/// Keeps only the matches that lie entirely inside the in-selection region.
+///
+/// A match has to lie entirely inside the region: one that starts before the
+/// selection and ends in it is not inside anything the reader looked at, and
+/// replacing it would write outside the text they meant to touch. The region is
+/// clamped to the document as it is now, so a delete above it shortens what it
+/// covers rather than pointing past the end.
+///
+/// Both the count and Replace All go through here, because a count that says
+/// `12 of 200 in selection` beside a command that replaced all 4,000 matches in
+/// the file is the bar contradicting the chip on its own row.
+fn keep_within(hits: &mut Vec<Range<usize>>, within: Option<&Range<usize>>, len: usize) {
+    let Some(within) = within else {
+        return;
+    };
+    let end = within.end.min(len);
+    let start = within.start.min(end);
+    hits.retain(|hit| hit.start >= start && hit.end <= end);
+}
+
 /// How wide the floating search is: the marks, the count and enough pattern to
 /// see what is being searched for.
 const FLOAT_WIDTH: usize = 72;
@@ -165,6 +185,14 @@ pub struct Find {
     /// every letter: a search is a pass over the whole document, and a keystroke
     /// that costs one is a keystroke a reader feels.
     stale: bool,
+    /// The document revision the hits were found in.
+    ///
+    /// An edit the bar did not make -- an `Edit` command, an undo, a macro, a
+    /// paste from another tool, an API call -- leaves the hits describing a
+    /// document that no longer exists, and the shell has no single place to
+    /// say so. Comparing this against the document once per frame is the one
+    /// check no new edit path can forget.
+    seen: u64,
     catalog: Option<Catalog>,
     /// Whether the search is drawn as a box over the text rather than as a band
     /// above the status row.
@@ -337,6 +365,7 @@ impl Find {
             current: None,
             replaced: false,
             stale: true,
+            seen: 0,
             catalog: None,
             floating: false,
             history: Vec::new(),
@@ -511,6 +540,28 @@ impl Find {
         self.hits.clear();
         self.current = None;
         self.stale = true;
+    }
+
+    /// Marks the count stale when the document has been edited under it.
+    ///
+    /// The window's bar is invalidated by the code that edits the document, one
+    /// call site per path. Here every key the bar does not take falls through to
+    /// the shell, which may type, undo, replay a macro or delete a line without
+    /// the bar ever hearing about it, and the automation faces (`--rest`, the
+    /// MCP server, the session bus) go around both. So the shell asks this once
+    /// a frame instead, against the revision the count was taken at: an edit is
+    /// a frame, and no frame draws a count for a document it is not beside.
+    ///
+    /// A stale count is not a wrong edit -- `step` and both replacements search
+    /// again before they act -- it is a number in the row that a reader would
+    /// otherwise have no reason to doubt.
+    pub fn invalidate_if_moved(&mut self, doc: &Document) {
+        if !self.open || self.stale {
+            return;
+        }
+        if doc.revision() != self.seen {
+            self.stale = true;
+        }
     }
 
     /// Handles a key, answering whether the bar took it.
@@ -718,6 +769,13 @@ impl Find {
     /// reached straight for Replace has stepped to nothing yet, so this steps
     /// first -- the match the first Enter would have chosen.
     fn replace_current(&mut self, editor: &mut Editor) {
+        // A hit is a character range, and a range found in the document as it
+        // was writes in the wrong place in the document as it is: an edit above
+        // it moves every hit below. Counting again first costs one pass over a
+        // document the reader is about to rewrite anyway.
+        if self.stale {
+            self.refresh(editor, true);
+        }
         if self.current.is_none() {
             self.step(editor, true);
         }
@@ -741,7 +799,12 @@ impl Find {
         let Some(search) = self.search() else {
             return;
         };
-        let hits = search.find_all(&editor.doc);
+        let mut hits = search.find_all(&editor.doc);
+        // The confinement the count already applies, so that Replace All over a
+        // selection writes inside it: a bar that counts two hundred matches in
+        // the region and replaces every match in the file answers a chip the
+        // reader can see, and answers it wrongly.
+        keep_within(&mut hits, self.within.as_ref(), editor.doc.len_chars());
         if hits.is_empty() {
             return;
         }
@@ -851,6 +914,7 @@ impl Find {
         self.hits.clear();
         self.current = None;
         self.stale = true;
+        self.seen = editor.doc.revision();
         self.error = None;
         if self.query.is_empty() || (!force && editor.is_large()) {
             return;
@@ -868,16 +932,7 @@ impl Find {
                 // A new count is a new search, which is what the purge chip is
                 // waiting for.
                 self.fresh = true;
-                if let Some(within) = &self.within {
-                    // A match has to lie entirely inside the region: one that
-                    // starts before the selection and ends in it is not inside
-                    // anything the reader looked at, and replacing it would
-                    // write outside the text they meant to touch.
-                    let end = within.end.min(editor.doc.len_chars());
-                    let start = within.start.min(end);
-                    self.hits
-                        .retain(|hit| hit.start >= start && hit.end <= end);
-                }
+                keep_within(&mut self.hits, self.within.as_ref(), editor.doc.len_chars());
                 self.hits.truncate(MAX_HITS);
                 self.stale = false;
             }
@@ -1731,6 +1786,84 @@ mod tests {
         assert_eq!(bar.count().0, "no match", "the pattern is gone now");
         assert!(editor.undo());
         assert_eq!(editor.doc.text().as_str(), "one two one\nthree one\n");
+    }
+
+    #[test]
+    fn an_edit_under_the_bar_stales_its_count() {
+        // The bar holds character ranges. An edit it did not make -- here a
+        // shell-side insert above every match -- moves them, and the count in
+        // the row goes on naming a document that no longer exists until the
+        // frame compares revisions.
+        let mut editor = editor("one one one\n");
+        let mut bar = Find::new();
+        bar.open(&editor);
+        type_in(&mut bar, &mut editor, "one");
+        assert!(!bar.stale);
+        assert_eq!(bar.hits.len(), 3);
+        editor.select_range(0..0);
+        editor.insert("xx ");
+        assert_eq!(editor.doc.text().as_str(), "xx one one one\n");
+        bar.invalidate_if_moved(&editor.doc);
+        assert!(bar.stale, "the count outlived the document it counted");
+        // The next step counts again, and lands on the matches where they are
+        // now rather than where they were.
+        bar.handle(Key::Enter, &mut editor);
+        assert_eq!(bar.hits, vec![3..6, 7..10, 11..14]);
+        assert_eq!(bar.count().0, "1/3");
+        assert_eq!(editor.selection_start(), 3);
+    }
+
+    #[test]
+    fn a_replace_after_a_shell_edit_writes_on_the_match_and_not_on_its_ghost() {
+        // The dangerous half of the same staleness: Replace took the range the
+        // count had cached, so an edit above it turned `Replace` into a command
+        // that overwrote three characters of unrelated text.
+        let mut editor = editor("one two\n");
+        let mut bar = Find::new();
+        bar.open_replace(&editor);
+        type_in(&mut bar, &mut editor, "one");
+        bar.focus = Focus::Replacement;
+        type_in(&mut bar, &mut editor, "1");
+        bar.step(&mut editor, true);
+        assert_eq!(editor.selection_start(), 0);
+        editor.select_range(0..0);
+        editor.insert("XYZ ");
+        assert_eq!(editor.doc.text().as_str(), "XYZ one two\n");
+        bar.invalidate_if_moved(&editor.doc);
+        bar.focus = Focus::Replace;
+        assert!(bar.handle(Key::Enter, &mut editor));
+        assert_eq!(
+            editor.doc.text().as_str(),
+            "XYZ 1 two\n",
+            "the replacement landed on the range the edit had moved"
+        );
+    }
+
+    #[test]
+    fn replace_all_writes_inside_the_selection_and_nowhere_else() {
+        // The count already confines itself to the region the In-selection mark
+        // names; Replace All did not, so a bar reading `1/2` over a region
+        // replaced every match in the file anyway. The window's bar has always
+        // filtered, and the two front-ends answer the same mark the same way.
+        let mut editor = editor("one two one\nthree one\n");
+        editor.select_range(4..13); // "two one\n" -- the two matches further down stay put.
+        let mut bar = Find::new();
+        bar.open_replace(&editor);
+        type_in(&mut bar, &mut editor, "one");
+        bar.focus = Focus::Selection;
+        bar.handle(Key::Char(' '), &mut editor);
+        assert!(bar.in_selection);
+        assert_eq!(bar.within, Some(4..13));
+        bar.focus = Focus::Replacement;
+        type_in(&mut bar, &mut editor, "1");
+        bar.replace_all(&mut editor);
+        assert_eq!(
+            editor.doc.text().as_str(),
+            "one two 1\nthree one\n",
+            "the replacement wrote outside the region"
+        );
+        // And the count keeps agreeing with what the command does.
+        assert_eq!(bar.count().0, "no match");
     }
 
     #[test]

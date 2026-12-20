@@ -319,6 +319,37 @@ fn sequence(bytes: &[u8]) -> Option<(Key, usize)> {
     Some((key, at + 1))
 }
 
+/// The length of a well-formed escape sequence this shell has no key for.
+///
+/// `parse` answers `None` for one of those -- `ESC [ 2 ~` is Insert, `ESC [ Z` is
+/// Shift+Tab, `ESC [ 3 ; 5 ~` is Ctrl+Delete, and none of them has an arm -- and
+/// the input loop used to skip a single byte, so `[`, `2` and `~` were then read
+/// as printable characters and typed into the document. Pressing Insert wrote
+/// `[2~` into the file. The shape is all this needs to know: a CSI sequence ends
+/// at its final byte, and an SS3 one has exactly one byte after the `O`.
+pub fn unknown_sequence(bytes: &[u8]) -> Option<usize> {
+    if bytes.first() != Some(&0x1b) {
+        return None;
+    }
+    match bytes.get(1)? {
+        b'[' => {
+            for (index, byte) in bytes.iter().enumerate().skip(2) {
+                if (0x40..=0x7e).contains(byte) {
+                    return Some(index + 1);
+                }
+                // Parameters and intermediates only; anything else is not a
+                // sequence, and the caller falls back to one byte at a time.
+                if !(0x20..=0x3f).contains(byte) {
+                    return None;
+                }
+            }
+            None
+        }
+        b'O' => bytes.get(2).map(|_| 3),
+        _ => None,
+    }
+}
+
 /// A function key from its xterm parameters: which one, and which modifier.
 ///
 /// Two spellings reach a terminal. `ESC [ 12 ~` is F2, counting 11 for F1 and
@@ -432,6 +463,27 @@ mod tests {
 
     fn one(bytes: &[u8]) -> (Key, usize) {
         parse(bytes, Erase::CtrlH).expect("a key")
+    }
+
+    /// An escape sequence this shell has no key for is skipped whole.
+    ///
+    /// Skipping one byte left the tail to be read as characters: Insert wrote
+    /// `[2~` into the document, Shift+Tab wrote `[Z`, and Ctrl+Delete wrote
+    /// `[3;5~`.
+    #[test]
+    fn an_unknown_sequence_reports_all_of_itself() {
+        use super::unknown_sequence;
+        assert_eq!(unknown_sequence(b"\x1b[2~"), Some(4), "Insert");
+        assert_eq!(unknown_sequence(b"\x1b[Z"), Some(3), "Shift+Tab");
+        assert_eq!(unknown_sequence(b"\x1b[3;5~"), Some(6), "Ctrl+Delete");
+        assert_eq!(unknown_sequence(b"\x1b[25~"), Some(5), "F13");
+        assert_eq!(unknown_sequence(b"\x1bOP"), Some(3), "SS3 F1");
+        // A sequence still arriving is not an answer, and a stray byte starts
+        // no sequence at all: the caller keeps its one-byte fallback for both.
+        assert_eq!(unknown_sequence(b"\x1b[1;"), None);
+        assert_eq!(unknown_sequence(b"\x1b"), None);
+        assert_eq!(unknown_sequence(b"x"), None);
+        assert_eq!(unknown_sequence(b""), None);
     }
 
     #[test]

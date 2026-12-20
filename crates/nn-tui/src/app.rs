@@ -1157,6 +1157,21 @@ impl App {
         // collected from the tabs that saved rather than from every tab on screen:
         // a failed write has to keep its pencil.
         let mut written: Vec<u64> = Vec::new();
+        // The previous bytes of every file that is about to be replaced, taken
+        // before the first write for the reason bare `Save` takes them: the one
+        // save that skipped a backup is the one that mattered. Reading the paths
+        // first is what makes this one pass over both panes; the writes below hold
+        // every tab at once and can ask the shell nothing.
+        let paths: Vec<PathBuf> = self
+            .all_tabs()
+            .filter_map(|tab| tab.editor.doc.path().map(Path::to_path_buf))
+            .collect();
+        let mut trouble: Option<String> = None;
+        for path in &paths {
+            if let Some(reason) = self.keep_previous(path) {
+                trouble = Some(reason);
+            }
+        }
         for tab in self.all_tabs_mut() {
             if tab.editor.doc.path().is_none() {
                 continue;
@@ -1171,6 +1186,12 @@ impl App {
         }
         for group in written {
             self.clear_group_dirty(group);
+        }
+        // A copy that could not be made is said, and the save it was protecting
+        // stands: refusing the write would lose more than the missing copy does.
+        if let Some(reason) = trouble {
+            self.say(&reason, true);
+            return;
         }
         let text = nn_shared::host::saved_files(saved, failed);
         self.say(&text, failed > 0);
@@ -4252,6 +4273,18 @@ impl App {
         }
     }
 
+    /// Every open document, in both panes, read only.
+    ///
+    /// The twin of [`App::all_tabs_mut`], for the steps that look at a document
+    /// rather than write it -- the copies Save All keeps before it overwrites
+    /// anything, which have to be taken over the whole set and before the writes
+    /// begin.
+    fn all_tabs(&self) -> impl Iterator<Item = &Tab> {
+        self.tabs
+            .iter()
+            .chain(self.other.iter().flat_map(|pane| pane.tabs.iter()))
+    }
+
     /// Every open document, in both panes.
     ///
     /// The two panes are two fields rather than one list, and a command like Save
@@ -4338,6 +4371,24 @@ impl App {
         }
     }
 
+    /// Keeps the bytes a save is about to replace, and answers the trouble when
+    /// the copy could not be made.
+    ///
+    /// The window runs every write through this one step, and the terminal did
+    /// not: `Save` took the copy, `Save All` and the writes a Close All answers
+    /// with went straight over the previous bytes, so a reader with backups on
+    /// got them from one command out of three. The settings, the directory and
+    /// the count are `nn_shared::backup`'s, which is what keeps the two
+    /// front-ends from disagreeing about what a backup is.
+    fn keep_previous(&self, path: &Path) -> Option<String> {
+        let own = nn_core::paths::config_file("backup").unwrap_or_default();
+        let stamp = nn_core::file_stamp(nn_core::now_secs());
+        match nn_shared::backup::before_save(&self.settings, path, &own, &stamp) {
+            nn_shared::backup::Kept::Trouble(reason) => Some(reason),
+            nn_shared::backup::Kept::Nothing | nn_shared::backup::Kept::Copy(_) => None,
+        }
+    }
+
     /// Writes the document back, and says what happened.
     fn save(&mut self) {
         if self.editor().doc.path().is_none() {
@@ -4357,12 +4408,7 @@ impl App {
         // rule and the manual's: the one save that skipped this would be the one
         // that mattered.
         if let Some(path) = self.editor().doc.path().map(std::path::Path::to_path_buf) {
-            let own = nn_core::paths::config_file("backup").unwrap_or_default();
-            let stamp = nn_core::file_stamp(nn_core::now_secs());
-            let settings = self.settings.clone();
-            if let nn_shared::backup::Kept::Trouble(reason) =
-                nn_shared::backup::before_save(&settings, &path, &own, &stamp)
-            {
+            if let Some(reason) = self.keep_previous(&path) {
                 self.say(&reason, true);
             }
         }
@@ -5466,6 +5512,16 @@ impl App {
     /// which file could not be written.
     fn finish_close_all(&mut self, save: &[usize], discard: &[usize]) {
         for &index in save {
+            if let Some(path) = self.tabs[index]
+                .editor
+                .doc
+                .path()
+                .map(std::path::Path::to_path_buf)
+            {
+                if let Some(reason) = self.keep_previous(&path) {
+                    self.say(&reason, true);
+                }
+            }
             let tab = &mut self.tabs[index];
             if tab.editor.doc.path().is_some() && tab.editor.doc.save().is_err() {
                 let name = tab
@@ -8002,6 +8058,12 @@ impl App {
         // Before anything is read out of a tab: a twin's text is brought up to
         // date here, so no frame ever shows a clone that is a keystroke behind.
         self.sync_clones();
+        // And before the find bar's count is drawn: the bar cannot see the edits
+        // the shell makes around it, so the frame tells it when the document has
+        // moved. `seen` is compared, not tracked, which is why a new edit path
+        // cannot forget to say so.
+        self.find
+            .invalidate_if_moved(&self.tabs[self.active].editor.doc);
         self.screen = [grid.width() as u32, grid.height() as u32];
         // The mode is the screen rather than a box over it, so it is drawn here
         // and nothing else is.
@@ -13063,6 +13125,30 @@ mod tests {
         // `/tmp/backed.txt.bak`, which is not where a backup of this file goes.
         let backup = std::path::PathBuf::from(format!("{}.bak", path.display()));
         assert_eq!(std::fs::read_to_string(&backup).unwrap(), "one\n");
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(&backup);
+    }
+
+    #[test]
+    fn save_all_keeps_the_bytes_it_replaces_too() {
+        // `Save` took the copy and `Save All` did not, so a reader with backups on
+        // got them from one command out of three: the file a Save All wrote over
+        // was gone with no copy beside it. Both go through `keep_previous` now,
+        // and so does the write a Close All answers with.
+        let path = temp("saved-all.txt");
+        std::fs::write(&path, "one\n").expect("write");
+        let mut app = app("first\n");
+        app.load(Document::from_file(&path).expect("open"));
+        app.settings_mut().backup_mode = nn_core::backup::BackupMode::Simple;
+        app.editor().insert("two\n");
+        app.save_all_now();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "two\none\n");
+        let backup = std::path::PathBuf::from(format!("{}.bak", path.display()));
+        assert_eq!(
+            std::fs::read_to_string(&backup).unwrap(),
+            "one\n",
+            "Save All overwrote the file with no copy beside it"
+        );
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_file(&backup);
     }
