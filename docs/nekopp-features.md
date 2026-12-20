@@ -4961,6 +4961,13 @@ alternatives; sending both is refused rather than guessed at. Without either,
 `sort_asc` on a document with no selection sorts the one line the caret is on,
 which is worth reading twice before wondering why nothing changed.
 
+A document whose text a call replaces is coloured again before the next frame,
+from the top of what the reader can see. `document.set` and a `whole_document`
+command throw away every style and every lexer state the page had, so the tab
+forgets the range it had coloured and the frame asks for it again. A page further
+down the file is coloured when it is scrolled to, which is the rule every page
+follows: a 13 MB file is never coloured whole to show one screenful.
+
 The answer is thin -- a path, a character count, or the text when `return_text`
 asks for it -- because a caller that knows what it sent rarely needs it echoed.
 

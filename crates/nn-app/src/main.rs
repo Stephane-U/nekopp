@@ -588,6 +588,27 @@ impl Tab {
         self.styled_to = self.editor.doc.len_lines();
     }
 
+    /// Forgets that any line of the page is styled, so the next frame colours
+    /// the lines it can see.
+    ///
+    /// For the edits that throw the styling away rather than change it. A tab
+    /// whose buffer was replaced -- `Document::set_text`, which is what the
+    /// API's `document.set` and a command run over the whole document do -- has
+    /// a fresh rope and a table of default ink: every style and every lexer
+    /// state the page had is gone, and `highlight_from` cannot recover them,
+    /// because it stops at the first line whose state matches the one it
+    /// computed and every line now says zero. What is left claiming the page is
+    /// drawn is this tab's own record of the range it coloured, so the record is
+    /// reset and the frame asks again.
+    ///
+    /// The lines the reader has scrolled away from stay unstyled until they come
+    /// back, which is the rule every page follows: colouring a 13 MB file whole
+    /// to show one screenful is the cost this design exists to avoid.
+    fn forget_styling(&mut self) {
+        self.styled_from = 0;
+        self.styled_to = 0;
+    }
+
     /// Colours what a plugin-coloured tab owes, now that the host is here.
     ///
     /// Called once per frame per pane, by the same code that colours the page:
@@ -634,8 +655,7 @@ impl Tab {
         // had is no longer styled by anybody: the frame reads this and asks the
         // plugin for the whole document.
         if let Language::Plugin(_) = language {
-            self.styled_from = 0;
-            self.styled_to = 0;
+            self.forget_styling();
             self.plugin_pending = PluginPending::Whole;
         }
         // A language's folding words come with it, so the folder is chosen
@@ -10643,6 +10663,9 @@ impl State {
                     return not_open(&which);
                 };
                 self.active = index;
+                // Both arms replace the whole rope, so both leave a table of
+                // default ink behind: the page has to be coloured again from the
+                // top, and `highlight_from` cannot do it (see `forget_styling`).
                 match range {
                     None => self.after_edit(move |ed| ed.doc.set_text(&text)),
                     Some((start, end)) => {
@@ -10663,6 +10686,7 @@ impl State {
                         self.after_edit(move |ed| ed.doc.set_text(&replaced));
                     }
                 }
+                self.tabs[index].forget_styling();
                 api::done(&[
                     ("path", self.api_path(index)),
                     ("chars", serde_json::json!(self.tabs[index].editor.doc.len_chars())),
@@ -10717,6 +10741,12 @@ impl State {
                     self.after_edit(|ed| ed.select_range(start..end));
                 }
                 self.run(action);
+                // A command over the whole document replaces every line of it,
+                // so nothing the tab had coloured survives -- the same pass
+                // `document.set` needs, for the same reason.
+                if whole {
+                    self.tab_mut().forget_styling();
+                }
                 let mut fields = vec![("command", serde_json::json!(name))];
                 if text {
                     fields.push((
@@ -18083,6 +18113,31 @@ mod pages {
         tab.editor.viewport.first_line = 4_000;
         style_page(&mut tab, &mut nn_core::plugin::Plugins::default());
         assert_eq!(tab.editor.doc.line_styles(4_000)[0], KEYWORD);
+    }
+
+    #[test]
+    fn a_page_replaced_through_the_api_is_coloured_again() {
+        use nn_core::lexer::style::KEYWORD;
+        let mut plugins = nn_core::plugin::Plugins::default();
+        let mut tab = Tab::new(Document::from_text(&source(500)), &UdlSet::new());
+        tab.editor.viewport.height = 480.0;
+        tab.editor.viewport.line_height = 20.0;
+        // What `document.set` and a command over the whole document both leave
+        // behind: a fresh rope and a table of default ink, while the tab's own
+        // record still claims the page was drawn.
+        tab.editor.doc.set_text(&source(500));
+        style_page(&mut tab, &mut plugins);
+        assert_eq!(
+            tab.editor.doc.line_styles(0)[0],
+            0,
+            "the frame believed a page that the replacement had wiped"
+        );
+        // With the record reset, the same frame colours the lines it can see,
+        // and the far end of the file is still left alone.
+        tab.forget_styling();
+        style_page(&mut tab, &mut plugins);
+        assert_eq!(tab.editor.doc.line_styles(0)[0], KEYWORD);
+        assert_eq!(tab.editor.doc.line_styles(400)[0], 0);
     }
 
     #[test]
