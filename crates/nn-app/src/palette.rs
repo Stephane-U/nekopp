@@ -67,13 +67,13 @@ use nn_core::{Rgb8, Style, Udl};
 
 use crate::theme::{Rgb, Theme};
 
-/// How far a colour's brightness must be from the background's before it is
-/// used as written.
+/// How far a colour's brightness must be from the page's before it is used as
+/// written.
 ///
-/// Forty of 255 is about a sixth of the range: enough that a mid-grey on a
-/// near-black background is rejected, small enough that a deliberately dim
-/// comment colour survives.
-pub const MIN_CONTRAST: i32 = 40;
+/// The number itself is [`nn_core::stylers::MIN_CONTRAST`], named again here
+/// because this module's documentation and tests speak of it; the rule is
+/// applied in [`Stylers::resolve`] for every corner of the tree.
+pub use nn_core::stylers::MIN_CONTRAST;
 
 /// The three ways a category may be drawn other than in the plain face.
 ///
@@ -185,7 +185,9 @@ impl Palette {
     /// names none.
     fn resolve(&mut self, set: &Stylers, language: &str, slot: Style, fallback: Rgb) {
         let fallback = Rgb8::new(fallback.0, fallback.1, fallback.2);
-        let colour = set.resolve(language, slot, fallback);
+        let page = self.theme.background;
+        let background = Rgb8::new(page.0, page.1, page.2);
+        let colour = set.resolve(language, slot, fallback, background);
         self.syntax[slot as usize] = Rgb::new(colour.r, colour.g, colour.b);
         // The attributes come from the same category the colour did, and from
         // the same chain: a table that says `bold` and no colour means bold in
@@ -333,6 +335,33 @@ mod tests {
             udl.colours[*slot] = Some(*colour);
         }
         udl
+    }
+
+    #[test]
+    fn a_light_style_file_does_not_blacken_a_dark_page() {
+        // The Notepad++ default table: near-black plain text and a green
+        // comment. Styled for Markdown -- which has no table of its own, so the
+        // named default answers -- on a dark theme, the plain text must stay
+        // the theme's ink, or the page can only be read by selecting it.
+        let file = r#"<NotepadPlus>
+            <LexerStyles>
+                <LexerType name="normal" desc="Normal Text">
+                    <WordsStyle name="DEFAULT" styleID="0" fgColor="1F1F1F" />
+                    <WordsStyle name="COMMENT" styleID="1" fgColor="008000" />
+                </LexerType>
+            </LexerStyles>
+        </NotepadPlus>"#;
+        let set = nn_core::stylers::Stylers::parse(file, "stylers");
+        let palette = Palette::styled(Theme::DARK, &set, "Markdown");
+        assert_eq!(
+            palette.color(style::DEFAULT),
+            Theme::DARK.syntax[style::DEFAULT as usize]
+        );
+        // The comment colour is dim but readable, so the file's row stands.
+        assert_eq!(
+            palette.color(style::COMMENT),
+            Rgb::new(0x00, 0x80, 0x00)
+        );
     }
 
     #[test]
@@ -557,9 +586,9 @@ mod tests {
 
     #[test]
     fn a_language_s_table_reaches_its_own_document_only() {
-        let set = set_with("python", "Python", style::KEYWORD, Rgb8::new(0x11, 0x22, 0x33));
+        let set = set_with("python", "Python", style::KEYWORD, Rgb8::new(0xAA, 0xBB, 0xCC));
         let python = Palette::styled(Theme::DARK, &set, "Python");
-        assert_eq!(python.color(style::KEYWORD), Rgb::new(0x11, 0x22, 0x33));
+        assert_eq!(python.color(style::KEYWORD), Rgb::new(0xAA, 0xBB, 0xCC));
         // A C++ document, whose table the set does not name, keeps the theme's.
         let cpp = Palette::styled(Theme::DARK, &set, "C++");
         assert_eq!(
@@ -601,10 +630,10 @@ mod tests {
     fn a_language_colour_and_a_udl_colour_can_be_both_in_force() {
         // The set colours the nine; a user-defined language colours its own
         // slots. Both land in one palette, neither overwriting the other.
-        let set = set_with("python", "Python", style::KEYWORD, Rgb8::new(0x11, 0x22, 0x33));
+        let set = set_with("python", "Python", style::KEYWORD, Rgb8::new(0xAA, 0xBB, 0xCC));
         let udl = udl_with(&[(nn_core::udl::slot::KEYWORD1, Rgb8::new(0x4e, 0xc9, 0x4e))]);
         let palette = Palette::styled(Theme::DARK, &set, "Python").with_udl(&udl);
-        assert_eq!(palette.color(style::KEYWORD), Rgb::new(0x11, 0x22, 0x33));
+        assert_eq!(palette.color(style::KEYWORD), Rgb::new(0xAA, 0xBB, 0xCC));
         assert_eq!(palette.color(style::UDL_KEYWORD1), Rgb::new(0x4e, 0xc9, 0x4e));
     }
 
@@ -722,9 +751,9 @@ mod tests {
         // Notepad++'s style file names the seven classes under the error list's
         // lexer, so a set can repaint a compiler's output; the six it does not
         // name stay the theme's hues.
-        let set = set_with("errorlist", "ErrorList", style::ERROR_GCC, Rgb8::new(0x11, 0x22, 0x33));
+        let set = set_with("errorlist", "ErrorList", style::ERROR_GCC, Rgb8::new(0xAA, 0xBB, 0xCC));
         let palette = Palette::styled(Theme::DARK, &set, "ErrorList");
-        assert_eq!(palette.color(style::ERROR_GCC), Rgb::new(0x11, 0x22, 0x33));
+        assert_eq!(palette.color(style::ERROR_GCC), Rgb::new(0xAA, 0xBB, 0xCC));
         assert!(palette.attributes(style::ERROR_GCC).bold, "fontStyle=\"1\"");
         for (index, colour) in Theme::DARK.errors.iter().enumerate() {
             if index == 1 {
@@ -736,7 +765,7 @@ mod tests {
 
     #[test]
     fn a_language_that_names_no_error_row_keeps_the_theme_s_hues() {
-        let set = set_with("errorlist", "ErrorList", style::KEYWORD, Rgb8::new(0x11, 0x22, 0x33));
+        let set = set_with("errorlist", "ErrorList", style::KEYWORD, Rgb8::new(0xAA, 0xBB, 0xCC));
         let palette = Palette::styled(Theme::DARK, &set, "ErrorList");
         for (index, colour) in Theme::DARK.errors.iter().enumerate() {
             assert_eq!(palette.color(style::ERROR_PYTHON + index as Style), *colour);

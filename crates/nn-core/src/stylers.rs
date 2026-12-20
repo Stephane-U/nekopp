@@ -154,6 +154,15 @@ const ALIASES: [(&str, Style); 29] = [
 /// The name of the table a language without one of its own is drawn with.
 pub const DEFAULT_KEY: &str = "normal";
 
+/// How far a colour's brightness must be from the page's before it is drawn.
+///
+/// Forty of 255 is about a sixth of the range: enough that the near-black
+/// plain-text row of a style file written for a light page is refused on a dark
+/// one, small enough that a deliberately dim comment colour survives. The same
+/// number holds for a user-defined language's colours, which is why it lives
+/// here rather than in either front-end.
+pub const MIN_CONTRAST: i32 = 40;
+
 /// What that table is called, which is what Notepad++ calls plain text.
 pub const DEFAULT_LABEL: &str = "Normal Text";
 
@@ -665,8 +674,31 @@ impl Stylers {
     /// language's own table, then the named default, then the theme's slot. A
     /// set read from a file that names nothing colours nothing, which is why
     /// the fallback is an argument rather than a default.
-    pub fn resolve(&self, language: &str, slot: Style, theme: Rgb8) -> Rgb8 {
-        self.colour(language, slot).unwrap_or(theme)
+    ///
+    /// [`MIN_CONTRAST`] is the one exception, and it is [`background`]'s
+    /// business: a style file is written against *some* page, usually
+    /// Notepad++'s light one, where its plain-text row is near-black. Drawn
+    /// unchanged on a dark page that row is the paper's own brightness, and the
+    /// document can only be read by selecting it. So a colour that close to the
+    /// page is refused in favour of `fallback`, which is the theme's own colour
+    /// for the role -- the same rule the window applies to a user-defined
+    /// language's colours.
+    ///
+    /// [`background`]: Stylers::resolve
+    pub fn resolve(
+        &self,
+        language: &str,
+        slot: Style,
+        fallback: Rgb8,
+        background: Rgb8,
+    ) -> Rgb8 {
+        let Some(colour) = self.colour(language, slot) else {
+            return fallback;
+        };
+        if (colour.luminance() as i32 - background.luminance() as i32).abs() < MIN_CONTRAST {
+            return fallback;
+        }
+        colour
     }
 
     /// The table to edit, made when the file does not name the language yet.
@@ -945,10 +977,10 @@ mod tests {
             style::ERROR_DIFF_DELETION,
         ] {
             assert_eq!(set.colour("ErrorList", slot), None, "slot {slot}");
-            assert_eq!(set.resolve("ErrorList", slot, theme), theme, "slot {slot}");
+            assert_eq!(set.resolve("ErrorList", slot, theme, theme), theme, "slot {slot}");
         }
         assert_eq!(
-            set.resolve("ErrorList", style::ERROR_GCC, theme),
+            set.resolve("ErrorList", style::ERROR_GCC, theme, theme),
             Rgb8::new(0xFF, 0x55, 0x55)
         );
     }
@@ -966,7 +998,7 @@ mod tests {
         // says nothing, is drawn with the theme's colour.
         let theme = Rgb8::new(0x0A, 0x0B, 0x0C);
         assert_eq!(set.colour("ErrorList", style::ERROR_PYTHON), None);
-        assert_eq!(set.resolve("ErrorList", style::ERROR_PYTHON, theme), theme);
+        assert_eq!(set.resolve("ErrorList", style::ERROR_PYTHON, theme, theme), theme);
         assert_eq!(set.colour("Rust", style::ERROR_PYTHON), None);
         // The row is in the error slot and not on a category of Python's,
         // which is what a collision between the two numberings would do: its
@@ -1245,20 +1277,68 @@ mod tests {
     }
 
     #[test]
+    fn a_colour_the_page_cannot_show_is_the_theme_s() {
+        // A file written for Notepad++'s light page: near-black plain text and
+        // a green comment. On a dark page the first is the paper's own
+        // brightness and must not be drawn -- the theme's ink stands -- while
+        // the second is dim but readable and is kept.
+        let file = r#"<NotepadPlus>
+            <LexerStyles>
+                <LexerType name="normal" desc="Normal Text">
+                    <WordsStyle name="DEFAULT" styleID="0" fgColor="1F1F1F" />
+                    <WordsStyle name="COMMENT" styleID="1" fgColor="008000" />
+                </LexerType>
+            </LexerStyles>
+        </NotepadPlus>"#;
+        let set = Stylers::parse(file, "stylers");
+        let page = Rgb8::new(0x01, 0x16, 0x27);
+        let ink = Rgb8::new(0xD6, 0xDE, 0xEB);
+        // Markdown has no table of its own, so the named default answers.
+        assert_eq!(set.resolve("Markdown", style::DEFAULT, ink, page), ink);
+        assert_eq!(
+            set.resolve("Markdown", style::COMMENT, Rgb8::new(0x63, 0x77, 0x77), page),
+            Rgb8::new(0x00, 0x80, 0x00)
+        );
+        // The same row on the page it was written for is drawn as written.
+        let light = Rgb8::new(0xFF, 0xFF, 0xFF);
+        assert_eq!(
+            set.resolve("Markdown", style::DEFAULT, Rgb8::new(0x1F, 0x1F, 0x1F), light),
+            Rgb8::new(0x1F, 0x1F, 0x1F)
+        );
+    }
+
+    #[test]
+    fn a_row_as_bright_as_the_page_is_refused_in_both_directions() {
+        // A light page with a white row is the same mistake the other way
+        // round, and the rule is a distance rather than a direction.
+        let file = r#"<NotepadPlus>
+            <LexerStyles>
+                <LexerType name="normal" desc="Normal Text">
+                    <WordsStyle name="DEFAULT" styleID="0" fgColor="F8F8F8" />
+                </LexerType>
+            </LexerStyles>
+        </NotepadPlus>"#;
+        let set = Stylers::parse(file, "stylers");
+        let page = Rgb8::new(0xFC, 0xFC, 0xFC);
+        let ink = Rgb8::new(0x1F, 0x1F, 0x1F);
+        assert_eq!(set.resolve("Markdown", style::DEFAULT, ink, page), ink);
+    }
+
+    #[test]
     fn the_theme_is_the_last_word_where_no_table_speaks() {
         let set = Stylers::parse(STYLERS, "stylers");
         let theme = Rgb8::new(0x01, 0x02, 0x03);
         // Python names its keyword, so the table wins.
         assert_eq!(
-            set.resolve("Python", style::KEYWORD, theme),
+            set.resolve("Python", style::KEYWORD, theme, theme),
             Rgb8::new(0x56, 0x9C, 0xD6)
         );
         // Python names no operator, and neither does the default, so the
         // theme's colour is what a document is drawn in.
-        assert_eq!(set.resolve("Python", style::OPERATOR, theme), theme);
+        assert_eq!(set.resolve("Python", style::OPERATOR, theme, theme), theme);
         // Rust has no table at all, so the default's text colour answers.
         assert_eq!(
-            set.resolve("Rust", style::DEFAULT, theme),
+            set.resolve("Rust", style::DEFAULT, theme, theme),
             Rgb8::new(0xC0, 0xC0, 0xC0)
         );
     }

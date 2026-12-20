@@ -383,6 +383,11 @@ impl Palette {
                 language,
                 style,
                 nn_core::Rgb8::new(fallback.0, fallback.1, fallback.2),
+                nn_core::Rgb8::new(
+                    theme.background.0,
+                    theme.background.1,
+                    theme.background.2,
+                ),
             );
             (Rgb::new(colour.r, colour.g, colour.b), theme.background)
         };
@@ -609,14 +614,16 @@ mod tests {
 
     #[test]
     fn a_language_table_reaches_the_grid_only_for_its_own_language() {
-        let set = set_with("python", "Python", style::KEYWORD, nn_core::Rgb8::new(1, 2, 3));
+        // A colour this page can show: `MIN_CONTRAST` refuses one that is the
+        // background's own brightness, and that rule has its own test.
+        let set = set_with("python", "Python", style::KEYWORD, nn_core::Rgb8::new(0xAA, 0xBB, 0xCC));
         let python = Palette::of_language(&Theme::DARK, &set, "Python");
         let muted = python.background(Tone::Keyword);
         assert_eq!(muted, Theme::DARK.background);
         // The escape carries the colour the table names, and the theme's
         // background with it.
         assert!(
-            python.sgr(Tone::Keyword).contains("38;2;1;2;3"),
+            python.sgr(Tone::Keyword).contains("38;2;170;187;204"),
             "{}",
             python.sgr(Tone::Keyword)
         );
@@ -820,10 +827,10 @@ mod tests {
             "errorlist",
             "ErrorList",
             style::ERROR_GCC,
-            nn_core::Rgb8::new(0x11, 0x22, 0x33),
+            nn_core::Rgb8::new(0xAA, 0xBB, 0xCC),
         );
         let styled = Palette::of_language(theme, &set, "ErrorList");
-        assert_eq!(ink(&styled, Tone::ErrorGcc), Rgb::new(0x11, 0x22, 0x33));
+        assert_eq!(ink(&styled, Tone::ErrorGcc), Rgb::new(0xAA, 0xBB, 0xCC));
         assert_eq!(ink(&styled, Tone::ErrorMs), theme.errors[2]);
         // And a table that names none of them leaves all seven alone.
         let plain = set_with("errorlist", "ErrorList", style::KEYWORD, nn_core::Rgb8::new(1, 2, 3));

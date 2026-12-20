@@ -2945,11 +2945,15 @@ keyword too, which is how the reference words it. A file written before version
 written-back language uses the eight modern ones.
 
 The one judgement call is contrast. A language file is written against *some*
-theme, usually Notepad++'s light default, and applying its colours unchanged on a
-dark theme produces text that cannot be read. The palette therefore enforces a
+theme, usually Notepad++'s light default, and applying its colours unchanged on
+a dark theme produces text that cannot be read. The palette therefore enforces a
 minimum contrast against the theme's background and lifts a colour that fails
-it. That is a deviation from Notepad++ and it is deliberate: unreadable text is
-not a feature.
+it. The same rule holds a style set's rows, `Normal Text` included: a
+`stylers.xml` written for a light page carries near-black plain text, and drawn
+on a dark page that row is the paper's own brightness. A row that close to the
+page is refused and the theme's colour for that category stands, so a page can
+be dim but never blank. That is a deviation from Notepad++ and it is deliberate:
+unreadable text is not a feature.
 
 A language can also live in its own document, in a `userDefineLangs` folder
 beside `userDefineLang.xml`: this is the shape to use when a definition is to be

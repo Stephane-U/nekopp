@@ -617,7 +617,7 @@ mod tests {
         assert!(set.default.is_empty());
         // And a colour asked of it is the theme's own.
         assert_eq!(
-            set.resolve("C++", style::KEYWORD, Rgb8::new(1, 2, 3)),
+            set.resolve("C++", style::KEYWORD, Rgb8::new(1, 2, 3), Rgb8::new(1, 2, 3)),
             Rgb8::new(1, 2, 3)
         );
     }
@@ -631,8 +631,11 @@ mod tests {
         assert_eq!(set.name, "stylers");
         assert_eq!(set.tables.len(), 1);
         assert_eq!(set.tables[0].label, "C++");
+        // The row wins on the page the file was written for: a light one. The
+        // same blue on a black page is refused by `MIN_CONTRAST`, which the
+        // test below this one pins.
         assert_eq!(
-            set.resolve("C++", style::KEYWORD, Rgb8::new(1, 2, 3)),
+            set.resolve("C++", style::KEYWORD, Rgb8::new(1, 2, 3), Rgb8::new(0xFF, 0xFF, 0xFF)),
             Rgb8::new(0, 0, 0xFF)
         );
         assert_eq!(set.default.label, DEFAULT_LABEL);
@@ -1089,7 +1092,7 @@ mod tests {
         assert_eq!(category.foreground, None);
         // Which leaves the colour to the caller's own slot.
         assert_eq!(
-            set.resolve("C++", style::KEYWORD, Rgb8::new(9, 9, 9)),
+            set.resolve("C++", style::KEYWORD, Rgb8::new(9, 9, 9), Rgb8::new(9, 9, 9)),
             Rgb8::new(9, 9, 9)
         );
     }
