@@ -69,9 +69,6 @@ pub struct SnapshotEntry {
 /// is a recovery set that is not there, and the caller is the only thing that
 /// can say so.
 pub struct SnapshotWriter {
-    /// The configuration directory the manifest, the owner file and the buffer
-    /// directory live in; `None` when there is no such directory configured.
-    root: Option<PathBuf>,
     jobs: std::sync::mpsc::Sender<Job>,
     done: std::sync::mpsc::Receiver<(SnapshotKey, std::io::Result<()>)>,
     busy: std::sync::Arc<std::sync::atomic::AtomicBool>,
@@ -121,12 +118,7 @@ let thread_root = root.clone();
                 }
             })
             .expect("spawn the snapshot writer");
-        Self {
-            root,
-            jobs,
-            done,
-            busy,
-        }
+        Self { jobs, done, busy }
     }
 
     /// Writes one job: every buffer, then the manifest that names them.
