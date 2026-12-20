@@ -15,7 +15,11 @@
 #   assets.json    the file list the API reported, digests included
 #   assets/        every file, each checked against that digest
 #
-# Usage: packaging/archive-release.sh <tag> [<tag>...]
+# Usage: packaging/archive-release.sh [--body-only] <tag> [<tag>...]
+#
+# `--body-only` takes the notes and the metadata and leaves the files, which is
+# what a whole history is archived with: the bodies are the part nothing can
+# rebuild, and the bytes are one `git archive` and one build away from their tag.
 #
 # Needs curl and python3; `GITHUB_TOKEN_PRO` is used when it is set, which is
 # only needed to stay above the anonymous rate limit.
@@ -51,7 +55,12 @@ def get(url, path=None):
     return r.stdout
 
 
-for tag in sys.argv[1:]:
+args = sys.argv[1:]
+body_only = bool(args) and args[0] == "--body-only"
+if body_only:
+    args = args[1:]
+
+for tag in args:
     out = os.path.join(DIR, tag)
     subprocess.run(["rm", "-rf", out], check=True)
     os.makedirs(os.path.join(out, "assets"))
@@ -66,6 +75,8 @@ for tag in sys.argv[1:]:
     open(os.path.join(out, "body.md"), "w").write(body)
     json.dump(rel["assets"], open(os.path.join(out, "assets.json"), "w"), indent=1)
     print(f"{tag}: body {len(body)} bytes, {len(rel['assets'])} assets")
+    if body_only:
+        continue
 
     for asset in rel["assets"]:
         name = asset["name"]
