@@ -1,3 +1,24 @@
+npp (0.16.7-1) unstable; urgency=medium
+
+  * The line sort computes its key once per line instead of once per
+    comparison. `sort_by_key` asks for the key again on every comparison, so two
+    million lines made two strings per comparison and forty million comparisons:
+    2 953 ms down to 1 585 ms for plain text, 4 595 ms to 1 930 ms ignoring
+    case, 4 272 ms to 1 052 ms for a numeric sort. The order is sorted as
+    indices, so a stable sort of the indices keeps the documented stability.
+  * A plugin's per-line loop is answered from an index rather than by walking
+    the document per question: `line_start` counted lines from the beginning on
+    every call, so a plugin reading every line of a million-line file walked it
+    a million times. 20 000 questions on such a file are 2 488 ms down to
+    14.8 ms, and 200 000 are 3.7 minutes down to 17 ms.
+  * An event no longer copies the document when no plugin is running, nor when
+    the document is bigger than a plugin's whole memory -- which `run` already
+    refused with a sentence rather than letting the plugin run out of room. A
+    200 MB tab with three plugins copied ~600 MB per event and copies nothing
+    now.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Mon, 21 Dec 2026 10:57:30 +0100
+
 npp (0.16.6-1) unstable; urgency=medium
 
   * Replace All replaces the span once instead of once per match. Every match
