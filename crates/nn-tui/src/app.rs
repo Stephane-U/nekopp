@@ -2412,7 +2412,7 @@ impl App {
     /// reason.
     fn apply_language(&mut self) {
         let dirs = nn_core::paths::localization_dirs();
-        let installed = Catalog::languages(&dirs);
+        let installed = Catalog::languages_cached(&dirs);
         let catalog = match self.settings.language.as_deref() {
             Some(file) => match Catalog::load(&dirs, file) {
                 Ok(catalog) => Some(catalog),

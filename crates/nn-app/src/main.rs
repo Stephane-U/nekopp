@@ -3410,7 +3410,7 @@ impl State {
     /// user their editor for a cosmetic fault.
     fn apply_language(&mut self) {
         let dirs = nn_core::paths::localization_dirs();
-        self.prefs.set_languages(&Catalog::languages(&dirs));
+        self.prefs.set_languages(&Catalog::languages_cached(&dirs));
         // The Settings menu's Languages submenu is the same list, so it is
         // rebuilt here rather than kept beside it: a localization dropped in
         // while the editor runs is a row the next redraw shows.
