@@ -97,10 +97,30 @@ pub struct Entry {
 /// one count: the store is about the vocabulary, not about capitalisation, and
 /// two entries would split one word's evidence in half. The spelling kept is
 /// the first one seen, which is the one the reader is most likely to type.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default)]
 pub struct Vocabulary {
     entries: WordMap,
+    /// The keys in order, for a prefix that does not have to walk the store.
+    ///
+    /// Built the first time a prefix is asked for after a change, and dropped
+    /// when the store changes: `words` used to check every key against the
+    /// prefix, which on a full store is fifty thousand comparisons and three
+    /// sorts' worth of matches per keystroke while the completion list is open.
+    /// A `RefCell` because asking is what a completion popup does with a
+    /// vocabulary it borrows, not one it owns.
+    ordered: std::cell::RefCell<Option<Vec<String>>>,
 }
+
+impl PartialEq for Vocabulary {
+    fn eq(&self, other: &Self) -> bool {
+        // The prefix index is a cache of `entries`: two stores holding the same
+        // words are the same store whether or not one of them has been asked
+        // for a prefix.
+        self.entries == other.entries
+    }
+}
+
+impl Eq for Vocabulary {}
 
 impl Vocabulary {
     /// An empty vocabulary.
@@ -147,6 +167,12 @@ impl Vocabulary {
     /// Drops every word, which is the `Forget Learned Words` row.
     pub fn forget(&mut self) {
         self.entries.clear();
+        self.forget_order();
+    }
+
+    /// Throws the prefix index away, because the store it indexes has changed.
+    fn forget_order(&mut self) {
+        *self.ordered.get_mut() = None;
     }
 
     /// Counts the words of `text`, as a save does.
@@ -158,6 +184,7 @@ impl Vocabulary {
     pub fn learn(&mut self, text: &str, now: u64) -> bool {
         let learned = self.count_text(text, now);
         self.evict();
+        self.forget_order();
         learned
     }
 
@@ -200,6 +227,7 @@ impl Vocabulary {
         }
         learned |= self.count_text(&carry, now);
         self.evict();
+        self.forget_order();
         learned
     }
 
@@ -300,22 +328,43 @@ impl Vocabulary {
     /// is the one they are most likely to type again, and two words with the
     /// same count are ordered by which was typed last.
     pub fn words(&self, prefix: &str, limit: usize) -> Vec<String> {
+        if limit == 0 {
+            return Vec::new();
+        }
         let prefix = prefix.to_lowercase();
-        let mut found: Vec<&Entry> = self
-            .entries
-            .iter()
-            .filter(|(key, _)| key.starts_with(&prefix))
-            .map(|(_, entry)| entry)
-            .collect();
-        found.sort_by(|a, b| {
+        if self.ordered.borrow().is_none() {
+            let mut keys: Vec<String> = self.entries.keys().cloned().collect();
+            keys.sort_unstable();
+            *self.ordered.borrow_mut() = Some(keys);
+        }
+        let index = self.ordered.borrow();
+        let keys = index.as_deref().unwrap_or_default();
+        let from = keys.partition_point(|key| key.as_str() < prefix.as_str());
+        let mut found: Vec<&Entry> = Vec::new();
+        for key in &keys[from.min(keys.len())..] {
+            if !key.starts_with(prefix.as_str()) {
+                break;
+            }
+            if let Some(entry) = self.entries.get(key.as_str()) {
+                found.push(entry);
+            }
+        }
+        // The best `limit` of them, not a full sort of them: a prefix that
+        // matches the whole store would otherwise order fifty thousand entries
+        // to answer with twenty.
+        let best = |a: &&Entry, b: &&Entry| {
             b.count
                 .cmp(&a.count)
                 .then(b.last_seen.cmp(&a.last_seen))
                 .then(a.word.cmp(&b.word))
-        });
+        };
+        if found.len() > limit {
+            found.select_nth_unstable_by(limit - 1, best);
+            found.truncate(limit);
+        }
+        found.sort_by(best);
         found
             .into_iter()
-            .take(limit)
             .map(|entry| entry.word.clone())
             .collect()
     }
@@ -375,7 +424,10 @@ impl Vocabulary {
                 },
             );
         }
-        let mut vocabulary = Self { entries };
+        let mut vocabulary = Self {
+            entries,
+            ordered: std::cell::RefCell::new(None),
+        };
         vocabulary.evict();
         vocabulary
     }
@@ -482,6 +534,25 @@ mod tests {
         // A prefix that matches nothing is nothing, and a limit is a limit.
         assert!(vocabulary.words("z", 10).is_empty());
         assert_eq!(vocabulary.words("al", 2).len(), 2);
+    }
+
+    #[test]
+    fn a_prefix_sees_a_word_learned_after_it_was_first_asked() {
+        // The sorted key index is built on the first ask and dropped whenever
+        // the store changes; a word learned afterwards has to be offered, and
+        // a word forgotten has to stop being offered.
+        let mut vocabulary = Vocabulary::new();
+        assert!(vocabulary.words("al", 10).is_empty());
+        vocabulary.learn("alpha", 10);
+        assert_eq!(vocabulary.words("al", 10), ["alpha"]);
+        vocabulary.learn("alpine", 20);
+        assert_eq!(vocabulary.words("alp", 10), ["alpine", "alpha"]);
+        vocabulary.forget();
+        assert!(vocabulary.words("al", 10).is_empty());
+        // The ordering survives the index: the count decides, as before.
+        vocabulary.learn("beta beta", 30);
+        vocabulary.learn("belta", 40);
+        assert_eq!(vocabulary.words("be", 1), ["beta"]);
     }
 
     #[test]
