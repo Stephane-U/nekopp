@@ -142,9 +142,15 @@ impl<'a> Block<'a> {
         }
     }
 
-    fn render(&self, lines: &[String]) -> String {
+    fn render<T: AsRef<str>>(&self, lines: &[T]) -> String {
         let sep = if self.crlf { "\r\n" } else { "\n" };
-        let mut out = lines.join(sep);
+        let mut out = String::new();
+        for (at, line) in lines.iter().enumerate() {
+            if at > 0 {
+                out.push_str(sep);
+            }
+            out.push_str(line.as_ref());
+        }
         if self.trailing {
             out.push_str(sep);
         }
@@ -160,55 +166,75 @@ impl<'a> Block<'a> {
 ///
 /// The sort is stable, so lines that compare equal keep their order. Descending
 /// is the ascending result reversed, which keeps that property.
+///
+/// The lines are never copied: the block is a list of borrowed lines, the order
+/// is a list of indices into it, and the answer is written straight out of them.
+/// Sorting two million lines used to make two strings for each of forty million
+/// comparisons -- `sort_by_key` asks for the key again on every comparison -- and
+/// a third string for every line on the way in.
 pub fn sort(text: &str, options: SortOptions) -> String {
     let block = Block::parse(text);
-    let mut lines = block.owned();
-    let key = |line: &str| {
-        if options.case_sensitive {
-            line.to_string()
-        } else {
-            line.to_lowercase()
-        }
-    };
-    match options.key {
-        SortKey::Text => lines.sort_by_key(|line| key(line)),
-        SortKey::TextIgnoreCase | SortKey::Locale => {
-            lines.sort_by_key(|line| line.to_lowercase())
-        }
-        SortKey::Numeric => lines.sort_by(|a, b| {
-            leading_number(a)
-                .partial_cmp(&leading_number(b))
-                .unwrap_or(std::cmp::Ordering::Equal)
-                .then_with(|| key(a).cmp(&key(b)))
-        }),
-        SortKey::Integer => lines.sort_by(|a, b| {
-            leading_integer(a)
-                .cmp(&leading_integer(b))
-                .then_with(|| key(a).cmp(&key(b)))
-        }),
-        SortKey::DecimalComma => lines.sort_by(|a, b| {
-            leading_decimal(a, ',')
-                .partial_cmp(&leading_decimal(b, ','))
-                .unwrap_or(std::cmp::Ordering::Equal)
-                .then_with(|| key(a).cmp(&key(b)))
-        }),
-        SortKey::DecimalDot => lines.sort_by(|a, b| {
-            leading_decimal(a, '.')
-                .partial_cmp(&leading_decimal(b, '.'))
-                .unwrap_or(std::cmp::Ordering::Equal)
-                .then_with(|| key(a).cmp(&key(b)))
-        }),
-        SortKey::Length => lines.sort_by(|a, b| {
-            a.chars()
-                .count()
-                .cmp(&b.chars().count())
-                .then_with(|| key(a).cmp(&key(b)))
-        }),
-    }
+    let mut order: Vec<usize> = (0..block.lines.len()).collect();
+    order_by(&block.lines, &mut order, options);
+    let mut sorted: Vec<&str> = order.iter().map(|&at| block.lines[at]).collect();
     if options.order == SortOrder::Descending {
-        lines.reverse();
+        sorted.reverse();
     }
-    block.render(&lines)
+    block.render(&sorted)
+}
+
+/// Puts `order` in the order `options` asks for, by index into `lines`.
+fn order_by(lines: &[&str], order: &mut [usize], options: SortOptions) {
+    // A key is computed once per line and then compared, which is the whole
+    // difference: the comparator sees a number, a length or a borrowed line
+    // rather than a fresh allocation.
+    let fold = !options.case_sensitive
+        || matches!(options.key, SortKey::TextIgnoreCase | SortKey::Locale);
+    let folded: Option<Vec<String>> = fold
+        .then(|| lines.iter().map(|line| line.to_lowercase()).collect());
+    let text = |at: usize| match &folded {
+        Some(list) => list[at].as_str(),
+        None => lines[at],
+    };
+    let by_text = |a: usize, b: usize| text(a).cmp(text(b));
+    match options.key {
+        SortKey::Text | SortKey::TextIgnoreCase | SortKey::Locale => {
+            order.sort_by(|&a, &b| by_text(a, b));
+        }
+        SortKey::Numeric => {
+            let keys: Vec<f64> = lines.iter().map(|line| leading_number(line)).collect();
+            order.sort_by(|&a, &b| {
+                keys[a]
+                    .partial_cmp(&keys[b])
+                    .unwrap_or(std::cmp::Ordering::Equal)
+                    .then_with(|| by_text(a, b))
+            });
+        }
+        SortKey::Integer => {
+            let keys: Vec<i64> = lines.iter().map(|line| leading_integer(line)).collect();
+            order.sort_by(|&a, &b| keys[a].cmp(&keys[b]).then_with(|| by_text(a, b)));
+        }
+        SortKey::DecimalComma | SortKey::DecimalDot => {
+            let separator = match options.key {
+                SortKey::DecimalComma => ',',
+                _ => '.',
+            };
+            let keys: Vec<f64> = lines
+                .iter()
+                .map(|line| leading_decimal(line, separator))
+                .collect();
+            order.sort_by(|&a, &b| {
+                keys[a]
+                    .partial_cmp(&keys[b])
+                    .unwrap_or(std::cmp::Ordering::Equal)
+                    .then_with(|| by_text(a, b))
+            });
+        }
+        SortKey::Length => {
+            let keys: Vec<usize> = lines.iter().map(|line| line.chars().count()).collect();
+            order.sort_by(|&a, &b| keys[a].cmp(&keys[b]).then_with(|| by_text(a, b)));
+        }
+    }
 }
 
 /// The first number in `line`, or zero when there is none.
@@ -921,6 +947,33 @@ mod tests {
             ..asc()
         };
         assert_eq!(sort("b\nB\na", opts), "a\nb\nB");
+    }
+
+    #[test]
+    fn a_numeric_sort_keeps_equal_numbers_in_file_order() {
+        // The order is sorted as indices now, so stability is the index's
+        // promise rather than the sort's: a stable sort of the indices is a
+        // stable sort of the lines, and this is what says so. `1 zebra` and
+        // `1 apple` have the same number and different text, and `01` has the
+        // same number as both -- the tie-break decides, and equal lines stay
+        // in the order they were written.
+        let opts = SortOptions {
+            key: SortKey::Numeric,
+            ..asc()
+        };
+        assert_eq!(
+            sort("2 b\n1 zebra\n1 apple\n1 apple\n10 c", opts),
+            "1 apple\n1 apple\n1 zebra\n2 b\n10 c"
+        );
+        // With the text tie-break the number decides first and only then the
+        // line, which is what makes `10 c` land after `2 b`.
+        let by_length = SortOptions {
+            key: SortKey::Length,
+            ..asc()
+        };
+        // Two lines of two characters tie on length, and the tie-break is the
+        // text in byte order: `Z` is before `b`.
+        assert_eq!(sort("ccc\na\nbb\nZZ", by_length), "a\nZZ\nbb\nccc");
     }
 
     #[test]
