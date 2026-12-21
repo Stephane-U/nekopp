@@ -630,6 +630,13 @@ fn literal_matches_capped(
             .collect();
     }
     let pin = needle.to_lowercase();
+    // An ASCII needle in an ASCII document needs no fold at all: `memchr` finds
+    // the first byte in either case and the rest of the needle is compared where
+    // it lies. Folding a 200 MB document into its lowercase is a copy of the
+    // document, per search.
+    if pin.is_ascii() && haystack.is_ascii() {
+        return ascii_matches_capped(haystack.as_bytes(), pin.as_bytes(), cap, false);
+    }
     match stable_fold(haystack) {
         Some(hay) => hay
             .match_indices(&pin)
@@ -638,6 +645,45 @@ fn literal_matches_capped(
             .collect(),
         None => folded_matches_capped(haystack, &pin, cap),
     }
+}
+
+/// Finds a lowercased ASCII needle in an ASCII haystack, where it lies.
+///
+/// `every_start` is the difference between the two callers: a find moves the scan
+/// past the match it just took, a highlight finds the needle at every place it
+/// starts. Neither builds a lowercased copy of the document, which is what the
+/// folded path below costs and what the find bar used to pay twice per keystroke.
+fn ascii_matches_capped(
+    hay: &[u8],
+    pin: &[u8],
+    cap: usize,
+    every_start: bool,
+) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    let Some(&first) = pin.first() else {
+        return out;
+    };
+    let upper = first.to_ascii_uppercase();
+    // One scan of the haystack, not one per candidate: `memchr2_iter` keeps the
+    // search state across the answers it gives, where a `memchr2` call per
+    // candidate paid its set-up again for every first letter of a needle that
+    // starts with a common letter.
+    let mut free_from = 0;
+    for start in memchr::memchr2_iter(first, upper, hay) {
+        if out.len() >= cap {
+            break;
+        }
+        if start < free_from || start + pin.len() > hay.len() {
+            continue;
+        }
+        if hay[start..start + pin.len()].eq_ignore_ascii_case(pin) {
+            out.push((start, start + pin.len()));
+            if !every_start {
+                free_from = start + pin.len();
+            }
+        }
+    }
+    out
 }
 
 /// Finds `needle` in `haystack` with "match case" off, advancing one character
@@ -660,6 +706,9 @@ pub(crate) fn literal_matches_any(
         return every_start(haystack, needle);
     }
     let pin = needle.to_lowercase();
+    if pin.is_ascii() && haystack.is_ascii() {
+        return ascii_matches_capped(haystack.as_bytes(), pin.as_bytes(), usize::MAX, true);
+    }
     match stable_fold(haystack) {
         Some(hay) => every_start(&hay, &pin),
         None => folded_matches_capped(haystack, &pin, usize::MAX),

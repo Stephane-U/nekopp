@@ -7093,7 +7093,11 @@ impl State {
         // marks. Mark All's boxes are not a search -- they were made with a
         // needle the bar never held -- and are left alone.
         if self.find.open || !self.find.query.text().is_empty() {
-            self.refresh_find();
+            // Through the same rule the bar's own typing uses: a document past
+            // the large-file gate is not counted per keystroke, because the
+            // count is a pass over the whole file and the boxes it would move
+            // are boxes the bar has already declined to draw.
+            self.refresh_find_typed();
         }
         self.refresh_brace();
         self.refresh_symbols();
@@ -8352,14 +8356,16 @@ impl State {
         self.settings.save();
     }
 
-    /// The bar re-counted after a keystroke: not in a large file.
+    /// The bar re-counted after a keystroke, wherever the keystroke landed: not
+    /// in a large file.
     ///
     /// The terminal's bar has done this since it was written -- typing in a file
     /// past the ceiling does not count matches, because the count is a pass over
-    /// the whole document and one more letter in the field is not worth one;
-    /// Enter and Find Next ask for the count outright and pay for it. The window
-    /// had no such rule, and on top of that ran its refresh twice per keystroke:
-    /// once here and once inside `follow_incremental`.
+    /// the whole document and one more letter is not worth one; Enter and Find
+    /// Next ask for the count outright and pay for it. The window had no such
+    /// rule: it re-counted on every letter typed in the bar, and again on every
+    /// letter typed in the *document* while the bar held a pattern, which is two
+    /// whole-file scans per keystroke on a file of a hundred megabytes.
     fn refresh_find_typed(&mut self) {
         if self.tab().editor.is_large() {
             self.find.defer_count();
