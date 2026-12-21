@@ -1,3 +1,32 @@
+npp (0.17.0-1) unstable; urgency=medium
+
+  * A line holds its styles only once something colours it. Opening allocated a
+    byte per character, one heap block per line, filled with the default, whether
+    or not a byte of it would ever be written -- a 200 MB file paid 200 MB and
+    712 690 allocations for the default, a 15 MB file 15 MB and 53 615 to colour
+    one page. The terminal now holds a 200 MB file in 251 MB instead of 474 MB,
+    and a 15 MB file in 26 MB instead of 44 MB; opening is 1 111 ms instead of
+    1 223 ms at 200 MB and 82 ms instead of 99.6 ms at 15 MB. A line that is
+    written to gets its own store, so the lexer, the frame and folding read
+    exactly what they read before.
+  * A completion prefix is answered from an index of the store rather than by
+    checking every word against it: 17.5 ms down to 7.4 ms on a full 50 000-word
+    store for a two-letter prefix, 7.85 ms to 0.94 ms for a narrow one, and
+    3.95 ms to nothing at all for a prefix that matches nothing, which is what
+    the popup asks for on most keystrokes.
+  * A search of an ASCII document no longer folds a lowercase copy of it:
+    `memchr` finds the needle's first byte in either case and the rest is
+    compared where it lies. Case-insensitive find_all is 701 ms down to 239 ms
+    on 200 MB, 360 ms to 124 ms on 100 MB, 55.6 ms to 20.4 ms on 15 MB.
+  * The window's find bar no longer re-scans the whole file when a letter is
+    typed in the document while the bar holds a pattern -- two whole-file scans
+    per keystroke became none on a file past the large-file gate, which is what
+    the terminal's bar has always done.
+  * The function list compiles its expressions once per scan instead of once per
+    row: 382 ms down to 3.9 ms for 5 000 functions, 40.2 ms for 50 000.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Mon, 21 Dec 2026 11:56:20 +0100
+
 npp (0.16.7-1) unstable; urgency=medium
 
   * The line sort computes its key once per line instead of once per
