@@ -320,6 +320,21 @@ pub struct Document {
     /// written before the choice existed both are.
     wrap: Option<bool>,
     rows_dirty: bool,
+    /// The lines the last edit touched, in the coordinates of the text it left.
+    ///
+    /// `None` means the whole map may have moved -- a fold opened or closed, a
+    /// run hidden or shown, a document replaced. A text edit knows which lines
+    /// it was in, and with no fold collapsed and nothing hidden a line's rows
+    /// depend on that line alone, so the map can be rebuilt for those lines and
+    /// the rows after them shifted. The rebuild used to walk every line of the
+    /// file at every keystroke: 3.5 ms on a 20 MB file of prose, and typable at
+    /// no larger size.
+    dirty_lines: Option<(usize, usize)>,
+    /// The buffer the rows of the dirty lines are built in.
+    ///
+    /// A field rather than a local for the reason `rows` is: a keystroke that
+    /// rebuilds one line must not allocate, and the capacity outlives the call.
+    rows_scratch: Vec<(usize, u32, u16)>,
     eol: EolMode,
     encoding: Encoding,
     path: Option<PathBuf>,
@@ -404,6 +419,8 @@ impl Document {
             wrap_cols: 0,
             wrap: None,
             rows_dirty: false,
+            dirty_lines: None,
+            rows_scratch: Vec::new(),
             eol,
             encoding,
             path: None,
@@ -841,7 +858,7 @@ impl Document {
         );
         self.line_lens = line_lens;
         self.wrap_cache.clear();
-        self.rows_dirty = true;
+        self.rows_moved();
         self.touch();
     }
 
@@ -879,7 +896,7 @@ impl Document {
         } else {
             self.wrap_cache.clear();
         }
-        self.rows_dirty = true;
+        self.rows_moved();
         self.folded.resize(self.fold_levels.len(), false);
         for line in 0..self.folded.len() {
             if self.folded[line] && !is_fold_header(self.fold_level(line)) {
@@ -974,6 +991,12 @@ impl Document {
             .splice(at..at + remove, std::iter::repeat_n(0, insert));
         self.forget_wrap_breaks(at, remove, insert);
         self.rows_dirty = true;
+        // The rows of the lines this edit landed on, and no others: no fold is
+        // collapsed and nothing is hidden here, so a line's rows are its own.
+        self.dirty_lines = Some(match self.dirty_lines {
+            Some((first, last)) => (first.min(at), last.max(at + insert.saturating_sub(1))),
+            None => (at, at + insert.saturating_sub(1)),
+        });
         self.sync_line_arrays();
         // Only the lines the edit touched can have changed length.
         let end = (at + insert).min(self.line_lens.len());
@@ -1267,7 +1290,7 @@ impl Document {
         if !is_fold_header(level) && self.folded.get(line).copied() == Some(true) {
             self.folded[line] = false;
             self.collapsed = self.collapsed.saturating_sub(1);
-            self.rows_dirty = true;
+            self.rows_moved();
         }
     }
 
@@ -1311,7 +1334,7 @@ impl Document {
                 }
             }
             self.collapsed = self.folded.iter().filter(|&&folded| folded).count();
-            self.rows_dirty = true;
+            self.rows_moved();
             self.revision = self.revision.wrapping_add(1);
         }
     }
@@ -1356,7 +1379,7 @@ impl Document {
         });
         self.hidden.push((start, end));
         self.hidden.sort_unstable();
-        self.rows_dirty = true;
+        self.rows_moved();
         self.revision = self.revision.wrapping_add(1);
         asked.saturating_sub(covered)
     }
@@ -1367,7 +1390,7 @@ impl Document {
             return false;
         }
         self.hidden.clear();
-        self.rows_dirty = true;
+        self.rows_moved();
         self.revision = self.revision.wrapping_add(1);
         true
     }
@@ -1421,7 +1444,7 @@ impl Document {
         if self.is_foldable(line) && !self.is_folded(line) {
             self.folded[line] = true;
             self.collapsed += 1;
-            self.rows_dirty = true;
+            self.rows_moved();
             self.revision = self.revision.wrapping_add(1);
         }
     }
@@ -1431,7 +1454,7 @@ impl Document {
         if self.folded.get(line).copied().unwrap_or(false) {
             self.folded[line] = false;
             self.collapsed = self.collapsed.saturating_sub(1);
-            self.rows_dirty = true;
+            self.rows_moved();
             self.revision = self.revision.wrapping_add(1);
         }
     }
@@ -1451,7 +1474,7 @@ impl Document {
             self.folded.fill(false);
             self.collapsed = 0;
             self.hidden.clear();
-            self.rows_dirty = true;
+            self.rows_moved();
             self.revision = self.revision.wrapping_add(1);
         }
     }
@@ -1467,7 +1490,7 @@ impl Document {
         }
         if changed {
             self.collapsed = self.folded.iter().filter(|&&folded| folded).count();
-            self.rows_dirty = true;
+            self.rows_moved();
             self.revision = self.revision.wrapping_add(1);
         }
     }
@@ -1488,7 +1511,7 @@ impl Document {
         }
         if changed {
             self.collapsed = self.folded.iter().filter(|&&folded| folded).count();
-            self.rows_dirty = true;
+            self.rows_moved();
             self.revision = self.revision.wrapping_add(1);
         }
     }
@@ -1504,7 +1527,7 @@ impl Document {
         }
         if changed {
             self.collapsed = self.folded.iter().filter(|&&folded| folded).count();
-            self.rows_dirty = true;
+            self.rows_moved();
             self.revision = self.revision.wrapping_add(1);
         }
     }
@@ -1530,7 +1553,7 @@ impl Document {
                 self.hidden.push((line + 1, end));
             }
             self.hidden.sort_unstable();
-            self.rows_dirty = true;
+            self.rows_moved();
             self.revision = self.revision.wrapping_add(1);
             return;
         }
@@ -1552,11 +1575,102 @@ impl Document {
     /// Leaves the three vectors empty when there is no mapping to build -- no
     /// wrap width and no collapsed block -- because then row `n` is line `n` and
     /// every reader below reads an empty vector as exactly that.
+    /// Says that every line's rows may have moved.
+    ///
+    /// What a fold, a hidden run or a replaced text asks for; a text edit goes
+    /// through `splice_lines` instead, which knows the lines it was in.
+    fn rows_moved(&mut self) {
+        self.rows_dirty = true;
+        self.dirty_lines = None;
+    }
+
     fn sync_rows(&mut self) {
         if !self.rows_dirty {
             return;
         }
         self.rows_dirty = false;
+        // Nothing can have a row of its own to work out: no wrapping, no fold
+        // collapsed and nothing hidden, so every line is one row and the map is
+        // the empty one its readers already read as that.
+        if self.wrap_cols == 0 && self.hidden.is_empty() && self.collapsed == 0 {
+            self.rows.clear();
+            self.row_of.clear();
+            self.row_count.clear();
+            self.dirty_lines = None;
+            return;
+        }
+        if let Some((first, last)) = self.dirty_lines.take() {
+            if self.rebuild_rows_from(first, last) {
+                return;
+            }
+        }
+        self.rebuild_rows();
+    }
+
+    /// Rebuilds the rows of the lines an edit touched, and shifts the rest.
+    ///
+    /// Answers false when the map cannot be narrowed: a collapsed fold or a
+    /// hidden run makes a line's rows depend on the lines above it, because
+    /// those are the lines a rebuild skips whole, and starting in the middle of
+    /// such a document would give rows to lines that are not drawn at all.
+    fn rebuild_rows_from(&mut self, first: usize, last: usize) -> bool {
+        let lines = self.rope.len_lines();
+        if self.collapsed != 0
+            || !self.hidden.is_empty()
+            || self.rows.is_empty()
+            || self.row_of.len() != lines
+            || self.row_count.len() != lines
+            || lines == 0
+        {
+            return false;
+        }
+        let first = first.min(lines - 1);
+        let last = last.min(lines - 1);
+        if first > last {
+            return false;
+        }
+        let start_row = self.row_of[first];
+        if start_row == HIDDEN {
+            return false;
+        }
+        let end_row = match self.row_of.get(last + 1) {
+            Some(&HIDDEN) => return false,
+            Some(&row) => row,
+            None => self.rows.len(),
+        };
+        if end_row < start_row || end_row > self.rows.len() {
+            return false;
+        }
+        // The rows of the touched lines, in a buffer that keeps its capacity.
+        let mut fresh = std::mem::take(&mut self.rows_scratch);
+        fresh.clear();
+        let wrap = self.wrap_cols;
+        for line in first..=last {
+            let at = start_row + fresh.len();
+            let count = self.wrap_breaks(line, wrap, &mut fresh);
+            self.row_of[line] = at;
+            self.row_count[line] = count as u16;
+        }
+        let added = fresh.len();
+        let taken = end_row - start_row;
+        self.rows.splice(start_row..end_row, fresh.drain(..));
+        self.rows_scratch = fresh;
+        if added != taken {
+            // Every row after the ones that moved is at another index.
+            let delta = added as isize - taken as isize;
+            for row in &mut self.row_of[last + 1..] {
+                if *row != HIDDEN {
+                    *row = (*row as isize + delta) as usize;
+                }
+            }
+        }
+        self.dirty_lines = None;
+        true
+    }
+
+    /// Rebuilds every line's rows, which is what a fold or a hidden run needs.
+    fn rebuild_rows(&mut self) {
+        self.dirty_lines = None;
         self.row_of.clear();
         self.row_count.clear();
         // The rows are built in a local buffer so the walk can read `self` --
@@ -1565,10 +1679,6 @@ impl Document {
         // the rebuild allocation-free after the first one.
         let mut rows = std::mem::take(&mut self.rows);
         rows.clear();
-        if self.wrap_cols == 0 && self.hidden.is_empty() && self.collapsed == 0 {
-            self.rows = rows;
-            return;
-        }
         let lines = self.rope.len_lines();
         self.row_of.resize(lines, HIDDEN);
         self.row_count.resize(lines, 1);
@@ -1766,7 +1876,7 @@ impl Document {
             return false;
         }
         self.wrap = wrap;
-        self.rows_dirty = true;
+        self.rows_moved();
         true
     }
 
@@ -1781,7 +1891,7 @@ impl Document {
         // Every break in the cache was found for the old width, and a line's
         // breaks depend on it as much as on the text.
         self.wrap_cache.clear();
-        self.rows_dirty = true;
+        self.rows_moved();
         true
     }
 
@@ -3069,6 +3179,76 @@ mod tests {
         let mut fresh = Document::from_text(&doc.text());
         fresh.set_wrap(12);
         assert_eq!(row_map(&mut doc), row_map(&mut fresh));
+    }
+
+    /// The whole row map, forced out: the per-line first row, the per-line
+    /// count, and the row list itself.
+    fn whole_map(doc: &mut Document) -> (Vec<usize>, Vec<u16>, Vec<(usize, u32, u16)>) {
+        let _ = doc.visible_line_count();
+        (doc.row_of.clone(), doc.row_count.clone(), doc.rows.clone())
+    }
+
+    #[test]
+    fn a_narrow_rebuild_gives_the_map_a_full_one_would() {
+        // A narrow rebuild is a shortcut, not a second answer: every row index,
+        // every count and the row list itself have to come out the same as a
+        // rebuild that walked the whole file.
+        let text = "short\n\
+                    a line long enough to wrap several times at the width below\n\
+                    another short one\n\
+                    and one more long line that wraps too, right here\n";
+        let mut doc = Document::from_text(text);
+        doc.set_wrap(16);
+        let _ = whole_map(&mut doc);
+        for (at, what) in [
+            (3, "two characters inside the first line"),
+            (2, "one character added to a wrapped line"),
+        ] {
+            doc.insert(at, "XY");
+            let mut full = doc.clone();
+            full.rows_moved();
+            assert_eq!(whole_map(&mut doc), whole_map(&mut full), "{what}");
+        }
+        // A newline in the middle of a wrapped line: two lines where there was
+        // one, and every row after them moves.
+        let middle = doc.line_to_char(1) + 8;
+        doc.insert(middle, "\n");
+        let mut full = doc.clone();
+        full.rows_moved();
+        assert_eq!(whole_map(&mut doc), whole_map(&mut full), "a split line");
+        // Deleting a line, which takes rows away instead of adding them.
+        let start = doc.line_to_char(2);
+        let end = doc.line_to_char(3);
+        doc.remove(start..end);
+        let mut full = doc.clone();
+        full.rows_moved();
+        assert_eq!(whole_map(&mut doc), whole_map(&mut full), "a removed line");
+    }
+
+    #[test]
+    fn a_collapsed_fold_gets_the_whole_map_rebuilt() {
+        // A collapsed block makes a line's rows depend on the lines above it, so
+        // the narrow rebuild refuses and the full one answers. The map still has
+        // to be the one a full rebuild gives.
+        let text = "header {\n\
+                    one\n\
+                    two\n\
+                    three\n\
+                    }\n\
+                    a line long enough to wrap several times over, yes indeed\n";
+        let mut doc = Document::from_text(text);
+        doc.set_wrap(16);
+        doc.set_fold_level(0, FOLD_LEVEL_BASE + 1);
+        doc.fold(0);
+        let _ = whole_map(&mut doc);
+        let at = doc.line_to_char(1);
+        doc.insert(at, "typed ");
+        let mut full = doc.clone();
+        full.rows_moved();
+        assert_eq!(whole_map(&mut doc), whole_map(&mut full));
+        // And a line long enough to wrap, typed inside the collapsed block, is
+        // still not drawn: the fold hides it either way.
+        assert_eq!(doc.visible_line_count(), full.visible_line_count());
     }
 
     #[test]
