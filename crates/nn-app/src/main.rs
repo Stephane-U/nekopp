@@ -7167,7 +7167,13 @@ impl State {
         // for it once per word rather than once per frame -- which it did not,
         // because the scan ran before the comparison it exists to skip: every
         // keystroke, caret move and mouse wake scanned the whole file.
-        let key = nn_shared::smart::key(&self.settings, find, &self.tabs[self.active].editor);
+        let window = smart_window(&mut self.tabs[self.active].editor);
+        let key = nn_shared::smart::key_in(
+            &self.settings,
+            find,
+            &self.tabs[self.active].editor,
+            window,
+        );
         if (self.active, key.clone()) != self.smart_key {
             let ranges = nn_shared::smart::occurrences(&self.tabs[self.active].editor, &key);
             self.smart_key = (self.active, key);
@@ -7176,7 +7182,8 @@ impl State {
         let Some(other) = &mut self.other else {
             return;
         };
-        let key = nn_shared::smart::key(&self.settings, find, &other.tabs[other.active].editor);
+        let window = smart_window(&mut other.tabs[other.active].editor);
+        let key = nn_shared::smart::key_in(&self.settings, find, &other.tabs[other.active].editor, window);
         if (other.active, key.clone()) != other.smart_key {
             let ranges = nn_shared::smart::occurrences(&other.tabs[other.active].editor, &key);
             other.smart_key = (other.active, key);
@@ -18347,6 +18354,22 @@ fn polls_disk(mode: nn_shared::settings::FileStatus, index: usize, front: usize)
 /// from the text makes the panel thicker: towards the top for a bottom dock,
 /// towards the right for a left one. `from` and `to` are the pointer, and the
 /// answer is in pixels rather than in rows because a drag is a pixel gesture.
+/// The characters the screen shows, with a screen either side.
+///
+/// What the smart highlight searches: the ranges it answers with are only ever
+/// asked about for the rows the renderer draws, and the pass over the whole
+/// document was 9.9 ms of a ten millisecond keystroke on a fifteen megabyte
+/// file. The first visible line comes from the scroll position -- no row map,
+/// because a frame that has not drawn yet has none.
+fn smart_window(editor: &mut Editor) -> std::ops::Range<usize> {
+    let total = editor.doc.visible_line_count();
+    let first = editor
+        .viewport
+        .y_to_line(editor.viewport.position_pixels(), total);
+    let rows = editor.viewport.visible_line_count();
+    nn_shared::smart::window(&mut editor.doc, first, rows)
+}
+
 fn grip_delta(edge: Edge, from: (f64, f64), to: (f64, f64)) -> f32 {
     let delta = match edge {
         Edge::Bottom => from.1 - to.1,

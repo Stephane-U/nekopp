@@ -1387,6 +1387,61 @@ impl Editor {
         out
     }
 
+    /// Every occurrence of `needle` inside `range`, under the given rules.
+    ///
+    /// The same answer [`Editor::find_all_matching`] gives, for the part of the
+    /// document that is on screen: lighting up the word under the caret is asked
+    /// for on every keystroke that changes the word, and one pass over a fifteen
+    /// megabyte document was 9.9 ms of the ten a keystroke took there -- for
+    /// ranges that the renderer only ever asks about for the rows it draws.
+    ///
+    /// `range` is in characters and clamped. A whole-word rule at the very edge
+    /// of the range reads the edge as a boundary; callers pass a margin wider
+    /// than what they draw so nothing they show sits on one.
+    pub fn find_all_matching_in(
+        &self,
+        needle: &str,
+        match_case: bool,
+        whole_word: bool,
+        limit: usize,
+        range: Range<usize>,
+    ) -> Vec<Range<usize>> {
+        if needle.is_empty() || limit == 0 {
+            return Vec::new();
+        }
+        let start = range.start.min(self.doc.len_chars());
+        let end = range.end.min(self.doc.len_chars());
+        if start >= end {
+            return Vec::new();
+        }
+        let text = self.doc.slice(start..end);
+        let mut out = Vec::new();
+        // Byte to character inside the slice, counted forwards from one match's
+        // start to the next: `byte_to_char` walks the rope from the start of the
+        // document, which for a match a hundred megabytes in is a walk per match.
+        // The anchor is the previous *start* rather than its end, because the
+        // matcher answers every place a needle starts -- matches overlap inside a
+        // repeated word, and counting from an end that is past the next start
+        // would walk backwards.
+        let (mut byte, mut chars) = (0usize, 0usize);
+        for (found, found_end) in crate::search::literal_matches_any(&text, needle, match_case) {
+            if found >= byte {
+                chars += text[byte..found].chars().count();
+                byte = found;
+            }
+            let from = chars;
+            let to = from + text[found..found_end].chars().count();
+            if whole_word && !crate::search::is_whole_word(&text, found, found_end, &self.words) {
+                continue;
+            }
+            out.push((start + from)..(start + to));
+            if out.len() >= limit {
+                break;
+            }
+        }
+        out
+    }
+
     /// Every occurrence of `needle` under the given matching rules.
     ///
     /// `whole_word` asks for word boundaries on both sides; `match_case` asks for

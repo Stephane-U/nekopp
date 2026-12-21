@@ -100,6 +100,12 @@ pub struct Key {
     /// `.` in Preferences has changed which occurrences count, without touching
     /// the document or the switches.
     pub words: WordChars,
+    /// The characters the occurrences were looked for in.
+    ///
+    /// Part of the key because the answer depends on it: a frame that scrolled
+    /// asks about other rows, and a cache keyed on everything but the window
+    /// would keep drawing the highlights of where the reader used to be.
+    pub window: Range<usize>,
 }
 
 impl Default for Key {
@@ -111,6 +117,7 @@ impl Default for Key {
             word: String::new(),
             rules: None,
             words: WordChars::default(),
+            window: 0..0,
         }
     }
 }
@@ -120,6 +127,22 @@ impl Default for Key {
 /// A selection wins over the word, like the window's own rule: a reader who
 /// selected a phrase meant that phrase.
 pub fn key(settings: &Settings, find: (bool, bool), editor: &Editor) -> Key {
+    key_in(settings, find, editor, 0..editor.doc.len_chars())
+}
+
+/// The key the word under the caret answers to, for a window of the document.
+///
+/// The window is what [`occurrences`] searches, and the front-ends pass the
+/// screenful they are about to draw: lighting up a word means one pass over the
+/// text, and a pass over the whole document on every keystroke that changes the
+/// word is what made typing in a fifteen megabyte file cost ten milliseconds a
+/// character.
+pub fn key_in(
+    settings: &Settings,
+    find: (bool, bool),
+    editor: &Editor,
+    window: Range<usize>,
+) -> Key {
     let word = editor
         .highlight_word()
         .map(|range| editor.doc.slice(range))
@@ -138,7 +161,24 @@ pub fn key(settings: &Settings, find: (bool, bool), editor: &Editor) -> Key {
         word,
         rules,
         words: editor.words().clone(),
+        window,
     }
+}
+
+/// The characters a screenful of `doc` covers, with a screen either side.
+///
+/// One helper for both front-ends: the window highlight is a property of what is
+/// drawn, and two of them counted two ways would light different text in the two
+/// programs for the same document. The margin is what makes a scroll of one line
+/// a scroll rather than a rescan of the whole screen twice.
+pub fn window(doc: &mut nn_core::Document, scroll_line: usize, rows: usize) -> Range<usize> {
+    let rows = rows.max(1);
+    let lines = doc.visible_line_count().max(1);
+    let first = scroll_line.saturating_sub(rows).min(lines - 1);
+    let last = scroll_line.saturating_add(rows.saturating_mul(2)).min(lines - 1);
+    let start = doc.line_to_char(first);
+    let end = doc.line_to_char(last) + doc.line_len(last);
+    start..end
 }
 
 /// Every occurrence `key` names, as character ranges, in document order.
@@ -146,8 +186,10 @@ pub fn key(settings: &Settings, find: (bool, bool), editor: &Editor) -> Key {
 /// Empty when the switch is off -- which includes a document over the ceiling
 /// whose `Allow Smart Highlighting` box is clear, since [`key`] reads that box --
 /// and empty when the word is shorter than [`MIN_WORD`]. Every occurrence means
-/// one pass over the whole text, and on a large file that is the one thing that
-/// would make typing stutter, which is why the box is off by default.
+/// one pass over the text, which is why the pass is over the window in the key
+/// rather than the whole document: the renderer only asks about the rows it
+/// draws, and a word lit two thousand lines off the screen is a word nobody
+/// sees.
 pub fn occurrences(editor: &Editor, key: &Key) -> Vec<Range<usize>> {
     let Some((match_case, whole_word)) = key.rules else {
         return Vec::new();
@@ -155,7 +197,13 @@ pub fn occurrences(editor: &Editor, key: &Key) -> Vec<Range<usize>> {
     if key.word.chars().count() < MIN_WORD {
         return Vec::new();
     }
-    editor.find_all_matching(&key.word, match_case, whole_word, LIMIT)
+    editor.find_all_matching_in(
+        &key.word,
+        match_case,
+        whole_word,
+        LIMIT,
+        key.window.clone(),
+    )
 }
 
 #[cfg(test)]
@@ -178,6 +226,49 @@ mod tests {
             .into_iter()
             .map(|range| editor.doc.slice(range))
             .collect()
+    }
+
+    #[test]
+    fn a_window_lights_up_only_what_it_covers() {
+        // The tint is asked about for the rows that are drawn, and a word lit a
+        // thousand lines off the screen is a word nobody sees: the answer is the
+        // window's, and the same word outside it is not in it.
+        let settings = Settings::default();
+        let mut text = String::new();
+        for line in 0..300 {
+            match line {
+                0 | 150 | 299 => text.push_str("foo and padding\n"),
+                _ => text.push_str("padding and more padding\n"),
+            }
+        }
+        let mut doc = editor(&text);
+        doc.set_caret(1);
+        let whole = key(&settings, (false, false), &doc);
+        assert_eq!(occurrences(&doc, &whole).len(), 3, "the whole document");
+        // Lines 140 to 200, which hold the second `foo` and nothing else.
+        let start = doc.doc.line_to_char(140);
+        let end = doc.doc.line_to_char(200);
+        let near = key_in(&settings, (false, false), &doc, start..end);
+        let found = occurrences(&doc, &near);
+        assert_eq!(found.len(), 1, "the window lit {found:?}");
+        assert_eq!(doc.doc.slice(found[0].clone()), "foo");
+        // The window is part of the key, so a frame that scrolled must not keep
+        // the answer it had.
+        assert_ne!(whole, near);
+    }
+
+    #[test]
+    fn the_window_helper_covers_the_screen_and_one_either_side() {
+        let text = "x\n".repeat(1000);
+        let mut doc = Document::from_text(&text);
+        // Ten rows at line 500: from 490 to 520, in characters -- two per line.
+        let range = window(&mut doc, 500, 10);
+        assert_eq!(range, doc.line_to_char(490)..doc.line_to_char(520) + 1);
+        // At the top there is no room above, and at the bottom none below.
+        assert_eq!(window(&mut doc, 0, 10).start, 0);
+        let last = doc.visible_line_count() - 1;
+        let bottom = window(&mut doc, last, 10);
+        assert_eq!(bottom.end, doc.line_to_char(last) + doc.line_len(last));
     }
 
     #[test]

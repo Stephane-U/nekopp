@@ -7377,10 +7377,33 @@ impl App {
     /// under the same two preferences rows. What is left here is the cache: the
     /// scan is one pass over the document, and the frame after a caret move
     /// inside the same word must not pay for it again.
+    /// The characters the pane's screen shows, with a screen either side.
+    ///
+    /// `behind` asks about the other half of a split, whose scroll is its own.
+    /// The row count is the last frame's, which is the only answer there is
+    /// before the first one has been drawn: forty rows is a terminal's own
+    /// height, and a taller one only ever widens the margin.
+    fn smart_window(&mut self, behind: bool) -> std::ops::Range<usize> {
+        let rows = self.view_rows.max(40);
+        let (scroll, doc) = match behind {
+            true => match self.other.as_mut() {
+                Some(pane) => (pane.tab().scroll_line, &mut pane.tab_mut().editor.doc),
+                None => return 0..0,
+            },
+            false => (self.tab().scroll_line, &mut self.tabs[self.active].editor.doc),
+        };
+        nn_shared::smart::window(doc, scroll, rows)
+    }
+
     fn refresh_smart(&mut self) {
         let (find_case, find_word, _, _) = self.find.remembered();
         let rules = (find_case, find_word);
-        let key = nn_shared::smart::key(&self.settings, rules, &self.tab().editor);
+        // The window is the screen, not the file: the tint is asked for about the
+        // rows that are drawn, and a pass over the whole document on every
+        // keystroke that changed the word was 9.9 ms of a ten millisecond
+        // keystroke on fifteen megabytes.
+        let window = self.smart_window(false);
+        let key = nn_shared::smart::key_in(&self.settings, rules, &self.tab().editor, window);
         if (self.active, key.clone()) != self.smart_key {
             let ranges = nn_shared::smart::occurrences(&self.tab().editor, &key);
             self.smart = ranges;
@@ -7389,10 +7412,14 @@ impl App {
         // The pane beside this one lights its own tab's word: a split is two
         // documents, and the word the reader is standing in is not the word the
         // other half shows.
+        if self.other.is_none() {
+            return;
+        }
+        let window = self.smart_window(true);
         let Some(other) = &self.other else {
             return;
         };
-        let key = nn_shared::smart::key(&self.settings, rules, &other.tab().editor);
+        let key = nn_shared::smart::key_in(&self.settings, rules, &other.tab().editor, window);
         if (other.active, key.clone()) != self.other_smart_key {
             let ranges = nn_shared::smart::occurrences(&other.tab().editor, &key);
             self.other_smart = ranges;
