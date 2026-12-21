@@ -1,3 +1,20 @@
+npp (0.16.6-1) unstable; urgency=medium
+
+  * Replace All replaces the span once instead of once per match. Every match
+    was its own document splice and its own pass over the marks, so a common
+    word in 100 MB meant 942 950 of them: 3 455 ms down to 706 ms, and 1 555 ms
+    down to 99 ms on 20 MB of prose. The undo step keeps the text it built
+    rather than reading a second copy of it back out of the document.
+  * Smart highlighting tints the word on the screen rather than through the
+    file. The word under the caret was searched for in the whole document on
+    every keystroke that changed it -- 18.3 ms on 15 MB, the size that sits just
+    under the large-file gate and pays for every feature. The scan is given the
+    screenful it is drawn on now, with a screen either side, and the window is
+    part of the cache key so a scroll still repaints: 18.27 ms down to 0.038 ms,
+    and the terminal's keystroke latency from 10-14 ms to 0.55 ms.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Mon, 21 Dec 2026 09:50:55 +0100
+
 npp (0.16.5-1) unstable; urgency=medium
 
   * Word wrap stops rebuilding the row map of the whole file on every edit.
