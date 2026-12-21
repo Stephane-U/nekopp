@@ -175,25 +175,44 @@ impl std::hash::Hasher for LineHasher {
 fn write_rope(rope: &Rope, eol: EolMode, out: &mut impl std::io::Write) -> std::io::Result<()> {
     use std::io::Write;
     let mut out = std::io::BufWriter::with_capacity(1024 * 1024, out);
+    stream_with_eol(rope, eol, |text| out.write_all(text.as_bytes()))?;
+    out.flush()
+}
+
+/// Hands `write` the document's text with `eol` terminators, a piece at a time.
+///
+/// The pieces are slices of the rope's own chunks around the terminators, so the
+/// only characters rewritten are the ones that change: a hundred megabyte file
+/// with CRLF endings used to be walked one character at a time -- 290 ms of the
+/// save -- to replace a byte that `memchr` finds.
+fn stream_with_eol(
+    rope: &Rope,
+    eol: EolMode,
+    mut write: impl FnMut(&str) -> std::io::Result<()>,
+) -> std::io::Result<()> {
     if eol == EolMode::Lf {
         for chunk in rope.chunks() {
-            out.write_all(chunk.as_bytes())?;
+            write(chunk)?;
         }
-        return out.flush();
+        return Ok(());
     }
-    let mut buffer = String::with_capacity(64 * 1024);
+    let terminator = eol.as_str();
     for chunk in rope.chunks() {
-        buffer.clear();
-        for c in chunk.chars() {
-            if c == '\n' {
-                buffer.push_str(eol.as_str());
-            } else {
-                buffer.push(c);
+        let bytes = chunk.as_bytes();
+        let mut last = 0;
+        while let Some(offset) = memchr::memchr(b'\n', &bytes[last..]) {
+            let at = last + offset;
+            if at > last {
+                write(&chunk[last..at])?;
             }
+            write(terminator)?;
+            last = at + 1;
         }
-        out.write_all(buffer.as_bytes())?;
+        if last < chunk.len() {
+            write(&chunk[last..])?;
+        }
     }
-    out.flush()
+    Ok(())
 }
 
 /// A document's text as it stood, for a writer on another thread.
@@ -561,12 +580,31 @@ impl Document {
     /// Writes the document to `path` and adopts it as the document's path.
     pub fn save_as(&mut self, path: impl AsRef<Path>) -> std::io::Result<()> {
         let path = path.as_ref();
-        let text = self.text_with_eol(self.eol);
         // One rename, not a truncate and a stream of bytes: a crash mid-save used
         // to leave the file short with the tab claiming it was clean, and the
         // buffer was then the only copy. See `paths::write_atomic` for the three
-        // cases that still write in place.
-        crate::paths::write_atomic(path, &self.encoding.encode(&text))?;
+        // cases that still write in place. The bytes go to the file as they are
+        // read: a save used to build the whole text and then a second copy of it
+        // in the target encoding, which on a 200 MB buffer was 650 MB of peak
+        // memory and 779 ms for one save.
+        match self.encoding {
+            Encoding::Utf8 | Encoding::Utf8Bom => {
+                crate::paths::write_atomic_with(path, |file| {
+                    use std::io::Write;
+                    let mut out = std::io::BufWriter::with_capacity(256 * 1024, file);
+                    out.write_all(self.encoding.bom())?;
+                    stream_with_eol(&self.rope, self.eol, |text| out.write_all(text.as_bytes()))?;
+                    out.flush()
+                })?;
+            }
+            // The other sets transcode, and their reverse tables are built once
+            // per call: they keep the whole-text path, which is what a file that
+            // needs transcoding has always paid.
+            _ => {
+                let text = self.text_with_eol(self.eol);
+                crate::paths::write_atomic(path, &self.encoding.encode(&text))?;
+            }
+        }
         self.path = Some(path.to_path_buf());
         self.stamp = FileStamp::of(path);
         self.disk_conflict = false;
@@ -3782,6 +3820,35 @@ mod tests {
         assert_eq!(reloaded.display_name(), "roundtrip.txt");
 
         std::fs::remove_file(&path).ok();
+    }
+
+    #[test]
+    fn a_streamed_save_writes_the_bytes_the_text_says() {
+        // The save path hands the file the rope's own chunks around the
+        // terminators rather than a copy of the text: the bytes have to be the
+        // same ones, whatever the endings and the encoding are.
+        let scratch = Scratch::new("streamed-save.txt", "");
+        let mut doc = Document::from_text("one\ntwo\nthree\n");
+        doc.set_eol(EolMode::CrLf);
+        doc.set_encoding(Encoding::Utf8);
+        doc.save_as(scratch.path()).expect("save");
+        assert_eq!(
+            std::fs::read(scratch.path()).expect("read"),
+            b"one\r\ntwo\r\nthree\r\n",
+            "a CRLF save writes two bytes per terminator and none before it"
+        );
+        // A byte-order mark goes in front of it, and the same text through a
+        // writer is the same text.
+        doc.set_encoding(Encoding::Utf8Bom);
+        doc.save_as(scratch.path()).expect("save");
+        assert_eq!(
+            std::fs::read(scratch.path()).expect("read"),
+            b"\xef\xbb\xbfone\r\ntwo\r\nthree\r\n"
+        );
+        let mut out: Vec<u8> = Vec::new();
+        doc.write_with_eol(EolMode::CrLf, &mut out)
+            .expect("write");
+        assert_eq!(out, b"one\r\ntwo\r\nthree\r\n");
     }
 
     #[test]
