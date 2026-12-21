@@ -154,6 +154,22 @@ impl Plugins {
         (self.host.available(), self.host.len())
     }
 
+    /// Whether any plugin is running, and so should be told about an event.
+    ///
+    /// Asked before the document is copied out for one: a shell that copies a
+    /// hundred megabytes to tell nobody anything is doing work for no one.
+    pub fn is_running(&self) -> bool {
+        self.host.is_running()
+    }
+
+    /// The largest document a plugin can be handed, in bytes.
+    ///
+    /// The shared answer, from the engine: a document that does not fit in a
+    /// plugin's memory cannot be given to it at all.
+    pub fn capacity() -> usize {
+        nn_core::plugin::Plugins::capacity()
+    }
+
     /// The files that could not be read as modules.
     pub fn failures(&self) -> usize {
         self.host.failures().len()

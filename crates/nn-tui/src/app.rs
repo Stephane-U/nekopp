@@ -2156,6 +2156,19 @@ impl App {
     /// that asks about one gets the answer `Context` already gives an untitled
     /// buffer.
     fn notify_plugins(&mut self, event: Notify) {
+        // Nothing running means nothing to tell, and a document bigger than a
+        // plugin's memory cannot be handed over at all: neither is worth copying
+        // the document for.
+        if !self.plugins.is_running() {
+            return;
+        }
+        if self
+            .tabs
+            .get(self.active)
+            .is_some_and(|tab| tab.editor.doc.len_chars() > Plugins::capacity())
+        {
+            return;
+        }
         let (text, caret, selection, read_only) = match self.tabs.get(self.active) {
             Some(tab) => (
                 tab.editor.doc.text(),

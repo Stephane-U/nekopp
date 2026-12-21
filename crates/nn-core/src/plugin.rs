@@ -98,6 +98,17 @@ pub struct Context<'a> {
 #[derive(Debug, Default, Clone)]
 pub struct Bridge {
     pub text: String,
+    /// Where each line of `text` starts, built the second time a plugin asks
+    /// about a line and thrown away when the text changes.
+    ///
+    /// `line_start` walks the text from the beginning, so a plugin reading every
+    /// line's text was O(lines x bytes) -- a per-line loop over a fifteen
+    /// megabyte file walked fifteen megabytes fifteen million times. The index
+    /// is one pass, and it waits for the second question because the first is
+    /// often about line 0, which costs nothing to answer without it.
+    lines: Option<Vec<usize>>,
+    /// How many line questions have been asked since the text last changed.
+    line_asks: usize,
     pub caret: usize,
     pub selection: (usize, usize),
     pub read_only: bool,
@@ -178,6 +189,70 @@ impl Bridge {
     /// command that produced them and go; the panels, the marks and the ranges
     /// belong to the plugin and stay, because a command is not the end of a
     /// panel the plugin opened two commands ago.
+    /// Where the lines of the bridge's text start, as a slice.
+    ///
+    /// Built on the second question and kept until the text changes: the first
+    /// question is answered by the walk it has always been answered by, so a
+    /// plugin that asks about one line pays what it paid before.
+    fn line_offsets(&mut self) -> &[usize] {
+        if self.lines.is_none() && self.line_asks >= 2 {
+            let mut starts = Vec::with_capacity(64);
+            starts.push(0);
+            for (at, byte) in self.text.bytes().enumerate() {
+                if byte == b'\n' {
+                    starts.push(at + 1);
+                }
+            }
+            self.lines = Some(starts);
+        }
+        self.line_asks += 1;
+        match &self.lines {
+            Some(starts) => starts,
+            None => std::slice::from_ref(&0),
+        }
+    }
+
+    /// Forgets the index, because the text it indexes has changed.
+    fn text_changed(&mut self) {
+        self.lines = None;
+        self.line_asks = 0;
+    }
+
+    /// How many lines the bridge's text has.
+    fn line_count(&mut self) -> usize {
+        self.line_offsets();
+        match &self.lines {
+            Some(starts) => starts.len(),
+            None => line_count(&self.text),
+        }
+    }
+
+    /// The byte offset of the first byte of line `line`, clamped to the last.
+    fn line_start(&mut self, line: usize) -> usize {
+        self.line_offsets();
+        match &self.lines {
+            Some(starts) => starts.get(line).copied().unwrap_or(self.text.len()),
+            None => line_start(&self.text, line),
+        }
+    }
+
+    /// The byte length of line `line`, without its terminator.
+    fn line_len(&mut self, line: usize) -> usize {
+        let start = self.line_start(line);
+        let rest = &self.text[start..];
+        let end = rest.find('\n').unwrap_or(rest.len());
+        rest[..end].trim_end_matches('\r').len()
+    }
+
+    /// Which line byte offset `pos` falls on.
+    fn line_of_pos(&mut self, pos: usize) -> usize {
+        self.line_offsets();
+        match &self.lines {
+            Some(starts) => starts.partition_point(|&start| start <= pos).saturating_sub(1),
+            None => line_of_pos(&self.text, pos),
+        }
+    }
+
     pub fn fresh(&mut self, context: &Context) {
         let mut next = Bridge::new(context);
         next.panels = std::mem::take(&mut self.panels);
@@ -447,6 +522,7 @@ impl Host for DocumentHost {
                     Ok(text) => {
                         bridge.text = text.to_owned();
                         bridge.changed = true;
+                        bridge.text_changed();
                         Ok(Some(Value::I32(0)))
                     }
                     Err(_) => Ok(Some(Value::I32(2))),
@@ -462,6 +538,7 @@ impl Host for DocumentHost {
                     Ok(text) => {
                         bridge.text.insert_str(at, text);
                         bridge.changed = true;
+                        bridge.text_changed();
                         Ok(Some(Value::I32(0)))
                     }
                     Err(_) => Ok(Some(Value::I32(2))),
@@ -486,18 +563,32 @@ impl Host for DocumentHost {
                 end = end.max(start);
                 bridge.text.replace_range(start..end, text);
                 bridge.changed = true;
+                bridge.text_changed();
                 Ok(Some(Value::I32(0)))
             }
-            abi::LINE_COUNT => Ok(Some(Value::I32(line_count(&bridge.text) as i32))),
-            abi::LINE_START => Ok(Some(Value::I32(
-                line_start(&bridge.text, offset(arg(0)?)) as i32,
-            ))),
-            abi::LINE_LEN => Ok(Some(Value::I32(
-                line_len(&bridge.text, offset(arg(0)?)) as i32,
-            ))),
-            abi::LINE_OF_POS => Ok(Some(Value::I32(
-                line_of_pos(&bridge.text, offset(arg(0)?)) as i32,
-            ))),
+            // The answers come off an index of line starts rather than off a
+            // walk of the text: `line_start` counted newlines from the beginning
+            // on every question, so a plugin reading every line's text was
+            // O(lines x bytes).
+            abi::LINE_COUNT => {
+                let count = bridge.line_count();
+                Ok(Some(Value::I32(count as i32)))
+            }
+            abi::LINE_START => {
+                let line = offset(arg(0)?);
+                let at = bridge.line_start(line);
+                Ok(Some(Value::I32(at as i32)))
+            }
+            abi::LINE_LEN => {
+                let line = offset(arg(0)?);
+                let len = bridge.line_len(line);
+                Ok(Some(Value::I32(len as i32)))
+            }
+            abi::LINE_OF_POS => {
+                let pos = offset(arg(0)?);
+                let line = bridge.line_of_pos(pos);
+                Ok(Some(Value::I32(line as i32)))
+            }
             abi::SEL_START => Ok(Some(Value::I32(bridge.selection.0 as i32))),
             abi::SEL_END => Ok(Some(Value::I32(bridge.selection.1 as i32))),
             abi::SET_SEL => {
@@ -774,18 +865,6 @@ fn line_start(text: &str, line: usize) -> usize {
     start
 }
 
-/// The byte length of line `line`, without its terminator.
-///
-/// Both endings are stripped: a document read from disk may still carry
-/// `\r\n`, and a plugin asking for a line's length wants the text, not the
-/// line discipline of the file it came from.
-fn line_len(text: &str, line: usize) -> usize {
-    let start = line_start(text, line);
-    let rest = &text[start..];
-    let end = rest.find('\n').unwrap_or(rest.len());
-    rest[..end].trim_end_matches('\r').len()
-}
-
 /// Which line byte offset `pos` falls on.
 fn line_of_pos(text: &str, pos: usize) -> usize {
     let pos = pos.min(text.len());
@@ -960,6 +1039,27 @@ impl Plugins {
     /// How many plugins are installed, running or not.
     pub fn available(&self) -> usize {
         self.entries.len()
+    }
+
+    /// Whether any plugin is running, and so should be told about an event.
+    ///
+    /// A shell asks this before it builds the text it would hand over: a
+    /// document is copied for the context of a command or an event, and copying
+    /// a hundred megabytes on every tab switch to tell nobody anything is the
+    /// editor doing work for no one.
+    pub fn is_running(&self) -> bool {
+        self.entries.iter().any(|entry| entry.loaded.is_some())
+    }
+
+    /// The largest document a plugin can be handed, in bytes.
+    ///
+    /// A plugin's own memory is the ceiling: a document that does not fit in it
+    /// cannot be given to the guest at all, and [`Plugins::run`] refuses one that
+    /// does not fit rather than letting the plugin's first read run out of room.
+    /// A shell asks before it copies the text out of a document that will be
+    /// refused.
+    pub fn capacity() -> usize {
+        crate::wasm::exec::PAGE * crate::wasm::exec::MAX_PAGES as usize
     }
 
     /// The files that could not be read, with the reason.
@@ -1240,8 +1340,22 @@ impl Plugins {
     pub fn notify(&mut self, context: &Context, event: Notify) -> Vec<String> {
         let mut log = Vec::new();
         let mut queue: VecDeque<Queued> = VecDeque::new();
+        // A document larger than the plugin's memory cannot be handed over, and
+        // the answer is the one `run` gives a command: say so, once, rather than
+        // calling a plugin that would run out of room on its first read.
+        let too_big = context.text.len() > Self::capacity();
         for index in 0..self.entries.len() {
             if self.entries[index].loaded.is_none() {
+                continue;
+            }
+            if too_big {
+                log.push(format!(
+                    "`{}` was not told about {}: the document is {} bytes and a plugin has {} of memory",
+                    self.entries[index].name,
+                    event.name(),
+                    context.text.len(),
+                    Self::capacity()
+                ));
                 continue;
             }
             let name = self.entries[index].name.clone();
@@ -3063,6 +3177,84 @@ mod tests {
         assert_eq!(call(&mut host, abi::LINE_OF_POS, &[0]), 0);
         assert_eq!(call(&mut host, abi::LINE_OF_POS, &[3]), 1);
         assert_eq!(call(&mut host, abi::LINE_OF_POS, &[7]), 2);
+    }
+
+    #[test]
+    fn every_line_question_answers_the_same_after_the_index_is_built() {
+        // The index answers from the second question on, so the same questions
+        // have to give the same answers before and after it exists -- and the
+        // text below has every shape that could tell them apart: a CRLF ending,
+        // a last line with no terminator, and a blank line in the middle.
+        let context = doc("ab\r\ncd\n\nef", 0, (0, 0));
+        let (mut host, _bridge) = host(&context);
+        let mut answers = Vec::new();
+        for _round in 0..3 {
+            let mut round = Vec::new();
+            round.push(call(&mut host, abi::LINE_COUNT, &[]));
+            for line in 0..4 {
+                round.push(call(&mut host, abi::LINE_START, &[line]));
+                round.push(call(&mut host, abi::LINE_LEN, &[line]));
+            }
+            for at in 0..9 {
+                round.push(call(&mut host, abi::LINE_OF_POS, &[at]));
+            }
+            answers.push(round);
+        }
+        assert_eq!(answers[0], answers[1], "the index changed an answer");
+        assert_eq!(answers[0], answers[2], "the index changed an answer");
+        // And the answers themselves, so a change that made both rounds wrong
+        // together would still be caught.
+        assert_eq!(answers[0][0], 4, "four lines");
+        assert_eq!(&answers[0][1..3], &[0, 2], "line 0 is `ab`, two bytes, at 0");
+        assert_eq!(&answers[0][3..5], &[4, 2], "line 1 is `cd`, two bytes, at 4");
+        assert_eq!(&answers[0][5..7], &[7, 0], "line 2 is empty, at 7");
+        assert_eq!(&answers[0][7..9], &[8, 2], "line 3 is `ef`, at 8");
+        assert_eq!(&answers[0][9..11], &[0, 0], "byte 0 and 1 are line 0");
+        // Byte 3 is the `\n` that ends line 0, so it belongs to line 0; byte 7
+        // is the terminator of the empty third line.
+        assert_eq!(answers[0][12], 0, "byte 3 is the end of line 0");
+        assert_eq!(answers[0][16], 2, "byte 7 ends the empty line");
+        assert_eq!(answers[0][17], 3, "byte 8 is line 3");
+    }
+
+    #[test]
+    fn a_plugin_that_writes_the_text_gets_the_index_for_what_it_wrote() {
+        // The index is of the text it was built for, so a write has to throw it
+        // away: a plugin that replaces the document and then asks about lines
+        // must be answered about what it wrote.
+        let context = doc("one\ntwo\nthree", 0, (0, 0));
+        let (mut host, _bridge) = host(&context);
+        assert_eq!(call(&mut host, abi::LINE_COUNT, &[]), 3);
+        assert_eq!(call(&mut host, abi::LINE_START, &[2]), 8);
+        // The payload sits at the start of the plugin's memory, so the two
+        // arguments are its offset and its length.
+        let written = call_with(&mut host, abi::TEXT_REPLACE, &[0, 7], "a\nb\nc\nd");
+        assert_eq!(written, 0, "the write landed");
+        assert_eq!(call(&mut host, abi::LINE_COUNT, &[]), 4, "the old count");
+        assert_eq!(call(&mut host, abi::LINE_START, &[3]), 6, "the old offsets");
+    }
+
+    #[test]
+    fn an_event_is_refused_a_document_a_plugin_cannot_hold() {
+        // A document bigger than the plugin's whole memory cannot be handed over,
+        // and `run` already says so for a command. An event says it too, rather
+        // than calling a plugin whose first read would run out of room and be
+        // blamed for the editor's own ceiling.
+        let mut over = plugins();
+        let big = "x".repeat(Plugins::capacity() + 1);
+        let log = over.notify(&doc(&big, 0, (0, 0)), Notify::BufferActivated);
+        let said = log.join("\n");
+        assert!(
+            said.contains("was not told about"),
+            "an oversized document was handed over anyway: {said:?}"
+        );
+        // And a document that does fit is still told, with no complaint.
+        let mut fits = plugins();
+        let log = fits.notify(&doc("hello", 0, (0, 0)), Notify::BufferActivated);
+        assert!(
+            !log.join("\n").contains("was not told about"),
+            "{log:?}"
+        );
     }
 
     #[test]

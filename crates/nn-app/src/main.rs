@@ -4834,6 +4834,21 @@ impl State {
     /// empty one when there is no tab -- `Ready` and `Shutdown` arrive either side
     /// of any document.
     fn notify_plugins(&mut self, event: Notify) {
+        // Nothing running means nothing to tell: the document is not copied for
+        // an event nobody is listening to, which is the state of most windows.
+        if !self.plugins.is_running() {
+            return;
+        }
+        // And a document bigger than a plugin's memory cannot be handed over at
+        // all -- the command path says so out loud, and this one would say it on
+        // every tab switch -- so it is not copied here either.
+        if self
+            .tabs
+            .get(self.active)
+            .is_some_and(|tab| tab.editor.doc.len_chars() > Plugins::capacity())
+        {
+            return;
+        }
         let (text, caret, selection, read_only) = match self.tabs.get(self.active) {
             Some(tab) => (
                 tab.editor.doc.text(),
