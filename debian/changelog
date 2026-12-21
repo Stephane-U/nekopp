@@ -1,3 +1,23 @@
+npp (0.16.4-1) unstable; urgency=medium
+
+  * A keystroke redraws the line it was typed in, not the pane. The line cache
+    compared document offsets, so one character typed above a row moved that
+    row's span and shaped it again: 40 shapes per typed frame, 11.9 ms down to
+    6.4 ms on any file size.
+  * The minimap redraws the band it changed. Each band keeps the line it
+    samples, that line's length and the address of its styles, and a rebuild
+    keeps the bands that still match: the typed frame is 1.4 ms at 15, 100 and
+    200 MB, within 0.1 ms of an idle one.
+  * A pasted block in the terminal is read in rather than redrawn per kilobyte.
+    The scan for the closing marker resumes where the last read stopped: a 4 MB
+    paste takes 0.05 s to arrive where it took 17.2 s, and 10 MB takes 0.11 s.
+  * A lookaround search reuses one machine for the whole walk, and a
+    look-behind stops looking back where its sub-program can no longer reach:
+    `(?<=fn )handler` did not finish in five minutes on a megabyte, and is
+    69.5 ms. Lookahead is 67.6 ms down to 21.6 ms.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Sun, 21 Dec 2026 01:30:00 +0100
+
 npp (0.16.3-1) unstable; urgency=medium
 
   * A keystroke no longer walks the file to find out whether anything is
