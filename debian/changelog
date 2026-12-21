@@ -1,3 +1,23 @@
+npp (0.16.5-1) unstable; urgency=medium
+
+  * Word wrap stops rebuilding the row map of the whole file on every edit.
+    An edit now says which lines it touched, and only those lines' rows are
+    rebuilt and spliced back in: a wrapped keystroke on 20 MB of prose is
+    3.5 ms down to 21 us, and 60 ms down to 13.5 us on 100 MB.
+  * The language list the preferences show is read once instead of on every
+    visit: 94 translations, each read whole and searched twice, was 7.66 ms per
+    press, and a stat per file is 0.58 ms. A translation edited in place is
+    still noticed.
+  * Saving learns the document's words off the rope instead of off a copy of it.
+    The copy is gone (39 ms and 100 MB of transient allocation on a 100 MB
+    file), a word with nothing to lower is no longer allocated for, ASCII is cut
+    by a byte table, and the store is partitioned rather than sorted when it is
+    full: 1.23 s down to 0.59 s on 100 MB. Above the large-file ceiling a save
+    does not learn at all, which is zero, and the window now honours the
+    vocabulary switch the terminal already honoured.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Mon, 21 Dec 2026 02:19:22 +0100
+
 npp (0.16.4-1) unstable; urgency=medium
 
   * A keystroke redraws the line it was typed in, not the pane. The line cache
