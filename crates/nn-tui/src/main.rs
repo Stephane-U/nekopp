@@ -92,6 +92,18 @@ const SETTLE_MS: i32 = 2;
 /// key on its own.
 const SETTLE_READS: usize = 6;
 
+/// How long the loop waits for the next kilobyte of a paste that has already
+/// started arriving.
+///
+/// A paste is not a keypress, so it may be waited for rather than answered
+/// between two frames, and the wait is short enough that a terminal that has
+/// died mid-paste leaves the loop drawing again.
+const PASTE_WAIT_MS: i32 = 50;
+
+/// How many of those waits a paste gets in a row before the loop goes back to
+/// drawing and leaves the rest of the block to arrive when it arrives.
+const PASTE_QUIET_READS: usize = 20;
+
 fn main() {
     // The window's parser, not a second one: `-ro` and `-nosession` have to mean
     // here what they mean there, and a switch list typed twice drifts.
@@ -203,11 +215,17 @@ fn run(args: &nn_shared::cli::Args) -> std::io::Result<()> {
             waited += 1;
         }
         let mut at = 0;
+        // How much of the paste at `at` has been searched for its closing
+        // marker. Its body is a clipboard's contents -- megabytes of it -- and
+        // searching it again on every read was a pass over the whole block per
+        // kilobyte that arrived.
+        let mut searched = 0usize;
         while at < pending.len() {
-            match keys::paste(&pending[at..]) {
+            match keys::paste_from(&pending[at..], searched) {
                 keys::Paste::Whole { text, len } => {
                     app.paste(&text);
                     at += len;
+                    searched = 0;
                     continue;
                 }
                 // A marker that is still half here is an `Esc` pressed on its
@@ -215,7 +233,38 @@ fn run(args: &nn_shared::cli::Args) -> std::io::Result<()> {
                 // sequence in one go. A body still on its way waits however
                 // long it takes, because it is a paste and not a keypress.
                 keys::Paste::Marker if idle => {}
-                keys::Paste::Marker | keys::Paste::Body => break,
+                keys::Paste::Marker => break,
+                // The rest of the paste is read in here rather than across a
+                // frame: a megabyte arrives in a thousand reads, and a frame
+                // between each of them is a thousand screens drawn inside one
+                // paste.
+                keys::Paste::Body => {
+                    let mut quiet = 0;
+                    let mut whole = false;
+                    while quiet < PASTE_QUIET_READS {
+                        match terminal.read(PASTE_WAIT_MS)? {
+                            Some(bytes) if bytes.is_empty() => break,
+                            Some(bytes) => {
+                                pending.extend_from_slice(&bytes);
+                                quiet = 0;
+                            }
+                            None => {
+                                quiet += 1;
+                                continue;
+                            }
+                        }
+                        if !matches!(keys::paste_from(&pending[at..], searched), keys::Paste::Body)
+                        {
+                            whole = true;
+                            break;
+                        }
+                        searched = pending.len() - at;
+                    }
+                    if whole {
+                        continue;
+                    }
+                    break;
+                }
                 keys::Paste::No => {}
             }
             match keys::parse(&pending[at..], erase) {

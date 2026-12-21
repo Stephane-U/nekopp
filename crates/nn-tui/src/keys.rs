@@ -475,6 +475,20 @@ pub enum Paste {
 /// decoded turned into the replacement character: a document has no byte to
 /// hold it, and refusing the paste would throw away the rest of the block.
 pub fn paste(bytes: &[u8]) -> Paste {
+    paste_from(bytes, 0)
+}
+
+/// Reads the bracketed paste at the front of `bytes`, looking for the closing
+/// marker from `from` on.
+///
+/// The body of a paste is not searched twice. A terminal hands a paste over a
+/// kilobyte at a time and a large one arrives in thousands of reads, so a scan
+/// that started at the beginning every time was the whole reason a ten megabyte
+/// paste took tens of seconds: it read the block once per kilobyte it arrived
+/// in. `from` is how many bytes of the block have been searched already, counted
+/// from the opening marker, backed off far enough that a marker split between
+/// two reads is still found.
+pub fn paste_from(bytes: &[u8], from: usize) -> Paste {
     if bytes.is_empty() {
         return Paste::No;
     }
@@ -485,9 +499,17 @@ pub fn paste(bytes: &[u8]) -> Paste {
             Paste::No
         };
     };
+    // `from` counts from the opening marker, as the bytes did; the search runs
+    // over what is after it. One byte less than the closing marker is given back
+    // so a marker split between two reads is still found.
+    let start = from
+        .saturating_sub(PASTE_START.len())
+        .saturating_sub(PASTE_END.len() - 1)
+        .min(rest.len());
     let Some(at) = rest
-        .windows(PASTE_END.len())
-        .position(|window| window == PASTE_END)
+        .get(start..)
+        .and_then(|tail| tail.windows(PASTE_END.len()).position(|window| window == PASTE_END))
+        .map(|at| at + start)
     else {
         return Paste::Body;
     };
@@ -724,6 +746,36 @@ mod tests {
                 len: 12
             }
         );
+    }
+
+    #[test]
+    fn a_paste_is_searched_from_where_the_last_read_stopped() {
+        // A ten megabyte block arrives a kilobyte at a time, and scanning it from
+        // the beginning on every read is what made a large paste take tens of
+        // seconds. The search resumes, and the closing marker still turns up when
+        // it lands across the join -- which is the case the offset got wrong the
+        // first time: the opening marker counted in the offset but not out of it.
+        let mut block = PASTE_START.to_vec();
+        block.extend(std::iter::repeat_n(b'x', 5000));
+        let mut first = block.clone();
+        first.extend_from_slice(&PASTE_END[..3]);
+        assert_eq!(paste(&first), Paste::Body);
+        assert_eq!(paste_from(&first, first.len()), Paste::Body);
+        first.extend_from_slice(&PASTE_END[3..]);
+        match paste_from(&first, first.len() - 3) {
+            Paste::Whole { text, len } => {
+                assert_eq!(text.len(), 5000);
+                assert_eq!(len, first.len());
+                assert_eq!(text, "x".repeat(5000));
+            }
+            other => panic!("a paste resumed past its own end: {other:?}"),
+        }
+        // A resume point at the very end gives the last five bytes back on
+        // purpose: a marker whose first byte was the last one read is exactly
+        // the case this back-off exists for, so the caller checks before it moves
+        // the offset on rather than after.
+        assert_eq!(paste_from(&first, first.len()), Paste::Body);
+        assert!(matches!(paste(&first), Paste::Whole { .. }));
     }
 
     #[test]
