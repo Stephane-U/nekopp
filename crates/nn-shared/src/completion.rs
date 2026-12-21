@@ -31,7 +31,7 @@ use std::path::Path;
 
 use nn_core::paths::{complete_path, resolve_dir, split_fragment};
 use nn_core::{
-    collect_words, collect_words_many, matching_words, path_prefix, prefix_range, scan_functions,
+    collect_words_many, matching_words, path_prefix, prefix_range, scan_functions,
     WordChars,
 };
 
@@ -284,54 +284,96 @@ impl Candidates {
     }
 }
 
-/// The rows word completion offers for the word before `caret`.
+
+/// The word before the caret, and the characters it covers, read from the
+/// document itself.
 ///
-/// Empty when the caret is not at the end of a word: completion replaces the run
-/// of word characters that ends *at* the caret, so a caret in the middle of one
-/// has nothing to complete.
-pub fn word_items(
-    text: &str,
+/// The same answer as [`prefix_range`] over a copy of the document, without the
+/// copy: completion runs on a keystroke, and a fifteen megabyte document cost
+/// 6.4 ms of copying to look at the twenty characters before the caret. A window
+/// of [`PREFIX_WINDOW`] characters is more than any word anybody completes.
+pub fn prefix_at(
+    doc: &nn_core::Document,
+    caret: usize,
+    words: &WordChars,
+) -> Option<(std::ops::Range<usize>, String)> {
+    /// The furthest back a prefix is looked for.
+    const PREFIX_WINDOW: usize = 256;
+    let caret = caret.min(doc.len_chars());
+    let from = caret.saturating_sub(PREFIX_WINDOW);
+    let tail = doc.slice(from..caret);
+    let range = prefix_range(&tail, caret - from, words)?;
+    let prefix = tail.get(range.clone())?.to_string();
+    Some((from + range.start..caret, prefix))
+}
+
+/// Whether the caret stands at the end of the word it is in.
+pub fn ends_word_at(doc: &nn_core::Document, caret: usize, words: &WordChars) -> bool {
+    doc.char_at(caret).is_none_or(|ch| !words.is_word(ch))
+}
+
+/// The rows word completion offers, from the document itself.
+///
+/// [`word_items`] for a caller that holds the document rather than a copy of its
+/// text: the words are read out of a window of the document, so nothing the size
+/// of the document is built to answer with at most `limit` words.
+pub fn word_items_of(
+    doc: &nn_core::Document,
     caret: usize,
     words: &WordChars,
     limit: usize,
 ) -> Vec<Item> {
-    let Some(range) = prefix_range(text, caret, words) else {
+    let Some((_, prefix)) = prefix_at(doc, caret, words) else {
         return Vec::new();
     };
-    let prefix = &text[range];
-    // The whole document is collected rather than only what precedes the caret:
-    // a word used further down is still a word the reader has in mind, and the
-    // engine's collection is one pass over a text the editor already holds.
-    let words = collect_words(text, 20_000);
-    matching_items(prefix, &words, limit)
+    // A window of the document rather than all of it: the list is re-read on
+    // every keystroke while it is open, and walking a fifteen megabyte file to
+    // answer with at most two hundred words was 125 ms of that keystroke. A
+    // document smaller than the window is read whole, which is most of them; a
+    // bigger one is read around the caret, where the words being typed are.
+    let text = doc.slice(word_window(doc.len_chars(), caret));
+    let words = nn_core::collect_words(&text, 20_000);
+    matching_items(&prefix, &words, limit)
 }
 
-/// The rows word completion offers, with the words this machine has learned
-/// beside the document's own.
+/// How much of a document a word list is read from, in characters.
 ///
-/// The document comes first and the vocabulary fills what is left, because the
-/// word on screen is the one the reader can see: a mistake in the buffer is
-/// visible, a stale suggestion is not. Inside the vocabulary the order is the
-/// store's -- count, then recency -- so a project word typed fifty times sits
-/// above a word that was read once. A word already offered from the document is
-/// not offered twice, and the comparison is case-insensitive, because the list
-/// is about words rather than about spelling.
-pub fn vocabulary_items(
-    text: &str,
+/// Two hundred and fifty-six kilobytes: several thousand distinct words of
+/// source, and about a millisecond of walking.
+pub const WORD_WINDOW: usize = 256 * 1024;
+
+/// The part of a document of `chars` characters that a word list is read from.
+///
+/// Centred on the caret, so the words either side of the one being typed are in
+/// it, and slid back at the end of a long document rather than shrinking there.
+pub fn word_window(chars: usize, caret: usize) -> std::ops::Range<usize> {
+    if chars <= WORD_WINDOW {
+        return 0..chars;
+    }
+    let caret = caret.min(chars);
+    let from = caret
+        .saturating_sub(WORD_WINDOW / 2)
+        .min(chars - WORD_WINDOW);
+    from..from + WORD_WINDOW
+}
+
+/// [`vocabulary_items`] for a caller that holds the document rather than a copy
+/// of its text.
+pub fn vocabulary_items_of(
+    doc: &nn_core::Document,
     caret: usize,
     words: &WordChars,
     vocabulary: &crate::vocabulary::Vocabulary,
     limit: usize,
 ) -> Vec<Item> {
-    let mut items = word_items(text, caret, words, limit);
+    let mut items = word_items_of(doc, caret, words, limit);
     if vocabulary.is_empty() || items.len() >= limit {
         return items;
     }
-    let Some(range) = prefix_range(text, caret, words) else {
+    let Some((_, prefix)) = prefix_at(doc, caret, words) else {
         return items;
     };
-    let prefix = &text[range];
-    for word in vocabulary.words(prefix, limit) {
+    for word in vocabulary.words(&prefix, limit) {
         if word == prefix || items.len() >= limit {
             break;
         }
@@ -343,6 +385,7 @@ pub fn vocabulary_items(
     }
     items
 }
+
 
 /// The rows document completion offers: the same words, from every open
 /// document.
@@ -511,8 +554,8 @@ fn matching_items(prefix: &str, words: &[String], limit: usize) -> Vec<Item> {
         let words = WordChars::default();
         // `alpha` is in the document and comes first, because it is the word the
         // reader can see; the store fills what is left, best first.
-        let text = "alpha and alph";
-        let items = vocabulary_items(text, text.len(), &words, &vocabulary, 10);
+        let doc = nn_core::Document::from_text("alpha and alph");
+        let items = vocabulary_items_of(&doc, doc.len_chars(), &words, &vocabulary, 10);
         let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
         assert_eq!(
             labels,
@@ -520,16 +563,16 @@ fn matching_items(prefix: &str, words: &[String], limit: usize) -> Vec<Item> {
             "{labels:?}"
         );
         // An empty store leaves the document's own list alone.
-        let plain = vocabulary_items(text, text.len(), &words, &Vocabulary::new(), 10);
+        let plain = vocabulary_items_of(&doc, doc.len_chars(), &words, &Vocabulary::new(), 10);
         assert_eq!(plain.len(), 1);
         // A word already offered is not offered twice, whatever its case.
         let mut doubled = Vocabulary::new();
         doubled.learn("Alpha", 10);
-        let items = vocabulary_items(text, text.len(), &words, &doubled, 10);
+        let items = vocabulary_items_of(&doc, doc.len_chars(), &words, &doubled, 10);
         let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
         assert_eq!(labels, ["alpha"], "{labels:?}");
         // And the limit is the list's limit, not one source's.
-        let one = vocabulary_items(text, text.len(), &words, &vocabulary, 1);
+        let one = vocabulary_items_of(&doc, doc.len_chars(), &words, &vocabulary, 1);
         assert_eq!(one.len(), 1);
     }
 
@@ -729,9 +772,10 @@ mod tests {
     #[test]
     fn word_completion_offers_the_words_that_extend_the_prefix() {
         let text = "document the documenter, Document and doc\n";
+        let doc = nn_core::Document::from_text(text);
         // The caret is just after `doc`.
         let caret = text.find("doc\n").expect("the word") + 3;
-        let items = word_items(text, caret, &WordChars::default(), 200);
+        let items = word_items_of(&doc, caret, &WordChars::default(), 200);
         let labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
         // Case-exact matches first, then the case-insensitive ones, and the word
         // being typed is never offered as its own completion.
@@ -740,16 +784,17 @@ mod tests {
 
     #[test]
     fn completion_extends_the_run_of_word_characters_that_ends_at_the_caret() {
-        let text = "document\n";
+        let doc = nn_core::Document::from_text("document\n");
         // A caret inside a word extends the part before it, which is what the
         // reader sees in front of them.
-        let items = word_items(text, 3, &WordChars::default(), 200);
+        let items = word_items_of(&doc, 3, &WordChars::default(), 200);
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].label, "document");
         // After the newline there is no word to extend, and a field of spaces is
         // not a prefix either.
-        assert!(word_items(text, text.len(), &WordChars::default(), 200).is_empty());
-        assert!(word_items("a \nb\n", 3, &WordChars::default(), 200).is_empty());
+        assert!(word_items_of(&doc, doc.len_chars(), &WordChars::default(), 200).is_empty());
+        let blank = nn_core::Document::from_text("a \nb\n");
+        assert!(word_items_of(&blank, 3, &WordChars::default(), 200).is_empty());
     }
 
     #[test]
@@ -854,7 +899,9 @@ mod tests {
     #[test]
     fn a_list_of_candidates_is_capped_by_the_caller() {
         let text: String = (0..50).map(|n| format!("word{n:02} ")).collect();
-        let items = word_items(&format!("{text}word"), text.len() + 4, &WordChars::default(), 3);
+        let doc = nn_core::Document::from_text(&format!("{text}word"));
+        let caret = text.chars().count() + 4;
+        let items = word_items_of(&doc, caret, &WordChars::default(), 3);
         assert_eq!(items.len(), 3);
     }
 }

@@ -77,6 +77,12 @@ fn collect_into<'a>(
     let mut start: Option<usize> = None;
 
     for (i, c) in text.char_indices() {
+        // The cap is reached: the first `limit` distinct words are already in
+        // `out`, and walking the rest of a fifteen megabyte document to refuse
+        // every word after them is the pass this cap exists to stop.
+        if out.len() >= limit {
+            return;
+        }
         if c.is_alphanumeric() || c == '_' {
             start.get_or_insert(i);
             continue;

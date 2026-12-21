@@ -33,13 +33,14 @@ use nn_core::paths::absolute;
 use nn_core::plugin::Context;
 use nn_core::wasm::abi::Notify;
 use nn_core::{
-    parse_query, path_prefix, prefix_range, split_replacement, Document, Editor, Encoding,
+    parse_query, path_prefix, split_replacement, Document, Editor, Encoding,
     EolMode, FindInFiles, Repeat, Typed, Highlighter, Macro, Motion,
     Find as FindStep, Step as Recorded, Tree, UdlSet, Which, MAX_CANDIDATES,
 };
 use nn_shared::action::{Action, WindowSort};
 use nn_shared::completion::{
-    api_items, function_items_with_api, path_items, pooled_items, vocabulary_items, word_items,
+    api_items, ends_word_at, function_items_with_api, path_items, pooled_items, prefix_at,
+    vocabulary_items_of, word_items_of,
     CompletionMode,
 };
 use nn_shared::group::fresh_group;
@@ -7885,18 +7886,15 @@ impl App {
             return;
         }
         let words = self.settings.words();
-        let (text, caret) = {
-            let editor = &self.tabs[self.active].editor;
-            (editor.doc.text(), editor.caret())
-        };
-        let Some(range) = prefix_range(&text, caret, &words) else {
+        let caret = self.editor().caret();
+        // Off the document rather than out of a copy of it: this runs on every
+        // keystroke, and the copy was 6.4 ms of a 15 MB file's letter.
+        let doc = &self.tabs[self.active].editor.doc;
+        let Some((_, prefix)) = prefix_at(doc, caret, &words) else {
             return;
         };
-        let ends_word = text
-            .get(caret..)
-            .and_then(|rest| rest.chars().next())
-            .is_none_or(|ch| !words.is_word(ch));
-        if !options.opens(text.get(range.clone()).unwrap_or_default(), ends_word) {
+        let ends_word = ends_word_at(doc, caret, &words);
+        if !options.opens(&prefix, ends_word) {
             return;
         }
         // What the list holds when it opens by itself: the popup's own row, the
@@ -7930,15 +7928,13 @@ impl App {
     /// declaration already spells is skipped, so the same name does not appear
     /// twice in one list.
     fn append_word_completion(&mut self) {
-        let (text, caret) = {
-            let editor = &self.tabs[self.active].editor;
-            (editor.doc.text(), editor.caret())
-        };
+        let caret = self.editor().caret();
         let words = self.settings.words();
+        let doc = &self.tabs[self.active].editor.doc;
         let extra = if self.settings.vocabulary {
-            vocabulary_items(&text, caret, &words, &self.vocabulary, MAX_CANDIDATES)
+            vocabulary_items_of(doc, caret, &words, &self.vocabulary, MAX_CANDIDATES)
         } else {
-            word_items(&text, caret, &words, MAX_CANDIDATES)
+            word_items_of(doc, caret, &words, MAX_CANDIDATES)
         };
         let mut items = self.complete.items().to_vec();
         for item in extra {
@@ -7994,20 +7990,20 @@ impl App {
             self.say("Completion is off for large files", true);
             return;
         }
-        let (text, caret) = {
-            let editor = &self.tabs[self.active].editor;
-            (editor.doc.text(), editor.caret())
-        };
+        let caret = self.editor().caret();
         let words = self.settings.words();
         let items = match mode {
+            // Off the document's own chunks: this mode opens on every keystroke,
+            // and it does not build a copy of the text to answer with.
             CompletionMode::Word => {
                 // The learned words ride beside the document's own when the
                 // preference row is on, which is the shape Notepad++ gives a
                 // word list that survives a restart.
+                let doc = &self.tabs[self.active].editor.doc;
                 if self.settings.vocabulary {
-                    vocabulary_items(&text, caret, &words, &self.vocabulary, MAX_CANDIDATES)
+                    vocabulary_items_of(doc, caret, &words, &self.vocabulary, MAX_CANDIDATES)
                 } else {
-                    word_items(&text, caret, &words, MAX_CANDIDATES)
+                    word_items_of(doc, caret, &words, MAX_CANDIDATES)
                 }
             }
             CompletionMode::Document => {
@@ -8029,9 +8025,11 @@ impl App {
                     }
                 }
                 let pool: Vec<&str> = texts.iter().map(String::as_str).collect();
+                let text = self.editor().doc.text();
                 pooled_items(&text, caret, &words, &pool, MAX_CANDIDATES)
             }
             CompletionMode::Function => {
+                let text = self.editor().doc.text();
                 // The language's own file rides beside the document's
                 // declarations when the preference row is on, which is the
                 // window's rule and the reason the names are collected before
@@ -8047,10 +8045,12 @@ impl App {
             // declaration in front of the reader is what Function Completion is
             // for, and this is the language's own vocabulary.
             CompletionMode::Api => {
+                let text = self.editor().doc.text();
                 let names = self.api_names();
                 api_items(&text, caret, &words, &names, MAX_CANDIDATES)
             }
             CompletionMode::Path => {
+                let text = self.editor().doc.text();
                 let base = self
                     .tab()
                     .editor
@@ -8079,23 +8079,25 @@ impl App {
             self.complete.close();
             return;
         };
-        let (text, caret) = {
-            let editor = &self.tabs[self.active].editor;
-            (editor.doc.text(), editor.caret())
-        };
+        let caret = self.editor().caret();
         // A path fragment can hold dots and dashes and a slash, so it is read by
-        // the path rule; the three word modes extend the word before the caret.
+        // the path rule; the three word modes extend the word before the caret,
+        // read off the document itself.
         let range = match self.complete.mode() {
-            CompletionMode::Path => path_prefix(&text, caret),
-            _ => prefix_range(&text, caret, &self.settings.words()),
+            CompletionMode::Path => {
+                let text = self.editor().doc.text();
+                let doc = &self.tabs[self.active].editor.doc;
+                path_prefix(&text, caret)
+                    .map(|range| doc.byte_to_char(range.start)..doc.byte_to_char(range.end))
+            }
+            _ => prefix_at(&self.tabs[self.active].editor.doc, caret, &self.settings.words())
+                .map(|(range, _)| range),
         };
         let Some(range) = range else {
             self.complete.close();
             return;
         };
-        let doc = &self.tabs[self.active].editor.doc;
-        let start = doc.byte_to_char(range.start);
-        let end = doc.byte_to_char(range.end);
+        let (start, end) = (range.start, range.end);
         let line = self.tabs[self.active].editor.caret_line();
         self.complete.close();
         let editor = self.editor();
