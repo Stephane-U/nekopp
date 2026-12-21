@@ -4579,9 +4579,22 @@ impl App {
         if !self.settings.vocabulary {
             return;
         }
-        let text = self.editor().doc.text();
-        self.vocabulary.learn(&text, nn_core::now_secs().max(0) as u64);
-        self.vocabulary.save();
+        // Above the large-file ceiling a save does not re-read the document,
+        // for the reason it does not re-lex it there either: a hundred megabytes
+        // is eighteen million tokens counted for a store that holds fifty
+        // thousand, and the completion the store feeds already offers the words
+        // of the document that is open.
+        if self.editor().is_large() {
+            return;
+        }
+        let now = nn_core::now_secs().max(0) as u64;
+        // Taken out and put back: the store is the thing being written, and the
+        // document is read through `self`. The words come off the rope, so the
+        // save does not copy the document first.
+        let mut vocabulary = std::mem::take(&mut self.vocabulary);
+        vocabulary.learn_document(&self.editor().doc, now);
+        vocabulary.save();
+        self.vocabulary = vocabulary;
     }
 
     /// Empties the learned store, and says so.
@@ -16253,6 +16266,40 @@ mod tests {
         // And it says what it did rather than doing it in silence.
         let said = app.message().unwrap_or_default().to_string();
         assert!(said.contains("forgot"), "{said}");
+
+        match previous {
+            Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),
+            None => std::env::remove_var("XDG_CONFIG_HOME"),
+        }
+    }
+
+    #[test]
+    fn a_large_document_is_not_learnt_when_it_is_saved() {
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let previous = std::env::var_os("XDG_CONFIG_HOME");
+        let home = own_config("large-learned");
+        let file = nn_core::paths::config_file("words.txt").expect("a config dir");
+        assert!(file.starts_with(&home), "{}", file.display());
+        let dir = temp("large-learned-doc");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let path = dir.join("notes.txt");
+        std::fs::write(&path, "quicksilver and the quicksilver again\n").expect("write");
+        let mut app = no_bar(
+            App::open_from(Some(&path), Session::default(), true).expect("open"),
+        );
+        // A ceiling under the document's own length, which is what the
+        // performance page does to a file too big to highlight well.
+        app.editor().set_large_limit(1);
+        app.run(Action::Save);
+        assert!(
+            app.vocabulary.is_empty(),
+            "a document above the ceiling taught {} words",
+            app.vocabulary.len()
+        );
+        assert!(!file.exists(), "the words file was written anyway");
 
         match previous {
             Some(value) => std::env::set_var("XDG_CONFIG_HOME", value),

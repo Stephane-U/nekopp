@@ -35,6 +35,7 @@
 //! rather than a document.
 
 use std::collections::HashMap;
+use std::hash::BuildHasherDefault;
 use std::path::PathBuf;
 
 /// How few characters a learned word can have.
@@ -48,6 +49,33 @@ pub const MIN_CHARS: usize = 3;
 /// Fifty thousand, which is a few hundred kilobytes on disk and a word list
 /// large enough to hold a working programmer's or writer's vocabulary whole.
 pub const MAX_ENTRIES: usize = 50_000;
+
+/// The hasher the store is keyed with.
+///
+/// Keys are words, the store is walked one token at a time, and a hundred
+/// megabyte document is eighteen million of those: SipHash costs 27 ns a token
+/// there, this costs 16, and the difference is 200 ms on the save that learns
+/// it. Nothing here faces a hostile party -- the keys come out of the reader's
+/// own document -- and the worst a collision can do is make one save slower.
+#[derive(Clone, Default)]
+struct WordHasher(u64);
+
+impl std::hash::Hasher for WordHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        let mut hash = self.0 ^ 0x517c_c1b7_2722_0a95;
+        for &byte in bytes {
+            hash = (hash.rotate_left(5) ^ u64::from(byte)).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        }
+        self.0 = hash;
+    }
+
+    fn finish(&self) -> u64 {
+        self.0
+    }
+}
+
+/// The store itself: a word to its entry, keyed with [`WordHasher`].
+type WordMap = HashMap<String, Entry, BuildHasherDefault<WordHasher>>;
 
 /// One word: how often it was seen, and when it was last seen.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -71,7 +99,7 @@ pub struct Entry {
 /// the first one seen, which is the one the reader is most likely to type.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Vocabulary {
-    entries: HashMap<String, Entry>,
+    entries: WordMap,
 }
 
 impl Vocabulary {
@@ -124,28 +152,119 @@ impl Vocabulary {
     /// Counts the words of `text`, as a save does.
     ///
     /// `now` is the clock, handed in rather than read here so that a test can
-    /// say what a week of editing looks like.
-    pub fn learn(&mut self, text: &str, now: u64) {
-        for word in tokens(text) {
-            let key = word.to_lowercase();
-            match self.entries.get_mut(&key) {
-                Some(entry) => {
-                    entry.count = entry.count.saturating_add(1);
-                    entry.last_seen = entry.last_seen.max(now);
+    /// say what a week of editing looks like. Answers whether any of the words
+    /// was new, which is the one change a reader can see reflected in a name it
+    /// is offered rather than in a count.
+    pub fn learn(&mut self, text: &str, now: u64) -> bool {
+        let learned = self.count_text(text, now);
+        self.evict();
+        learned
+    }
+
+    /// Counts the words of a document, a rope chunk at a time.
+    ///
+    /// The same words [`Vocabulary::learn`] counts from the whole text, without
+    /// the whole text: a save used to copy the document into one string first,
+    /// which on a 100 MB file is 39 ms and a hundred megabytes of transient
+    /// allocation spent to reach a counter.
+    ///
+    /// The one thing chunking has to get right is a word that straddles a
+    /// boundary: the tail of one chunk and the head of the next are one word,
+    /// and it is counted once, when its end arrives.
+    pub fn learn_document(&mut self, doc: &nn_core::Document, now: u64) -> bool {
+        let mut learned = false;
+        let mut carry = String::new();
+        let mut joined = String::new();
+        for chunk in doc.text_chunks() {
+            // The carry is empty except at the boundary of a word, so this is
+            // one string's worth of copy at the few chunks that split one.
+            let body: &str = match carry.is_empty() {
+                true => chunk,
+                false => {
+                    joined.clear();
+                    joined.push_str(&carry);
+                    joined.push_str(chunk);
+                    &joined
                 }
-                None => {
-                    self.entries.insert(
-                        key,
-                        Entry {
-                            word: word.to_string(),
-                            count: 1,
-                            last_seen: now,
-                        },
-                    );
-                }
+            };
+            // Everything up to the last separator is whole words. What follows
+            // it is this chunk's part of a word the next one continues -- or,
+            // where no chunk follows, the document's last word.
+            let cut = match body.rfind(|ch: char| !is_word_char(ch)) {
+                Some(at) => at + body[at..].chars().next().map_or(1, char::len_utf8),
+                None => 0,
+            };
+            learned |= self.count_text(&body[..cut], now);
+            carry.clear();
+            carry.push_str(&body[cut..]);
+        }
+        learned |= self.count_text(&carry, now);
+        self.evict();
+        learned
+    }
+
+    /// Counts the words of `text` into the store, saying whether any was new.
+    ///
+    /// ASCII takes the byte table and everything else takes [`tokens`]: the
+    /// character rule is the definition, and the byte table is the same rule
+    /// answered more cheaply for the text where a byte is a character.
+    fn count_text(&mut self, text: &str, now: u64) -> bool {
+        if !text.is_ascii() {
+            return self.count(tokens(text), now);
+        }
+        let mut learned = false;
+        for_each_ascii_token(text, |word| {
+            learned |= self.count_one(word, now);
+        });
+        learned
+    }
+
+    /// Counts `words` into the store, saying whether any of them was new.
+    fn count<'a>(&mut self, words: impl Iterator<Item = &'a str>, now: u64) -> bool {
+        let mut learned = false;
+        for word in words {
+            learned |= self.count_one(word, now);
+        }
+        learned
+    }
+
+    /// Counts one word, keyed by its lowercase form.
+    ///
+    /// A word with nothing to lower is already its own key, and lowering it
+    /// would allocate a string per token to say the same thing: on a 100 MB file
+    /// that is fourteen million allocations at forty nanoseconds each, which is
+    /// more than the rest of the counting put together.
+    fn count_one(&mut self, word: &str, now: u64) -> bool {
+        let lowered;
+        let plain = word
+            .as_bytes()
+            .iter()
+            .all(|byte| byte.is_ascii() && !byte.is_ascii_uppercase());
+        let key: &str = match plain {
+            true => word,
+            false => {
+                lowered = word.to_lowercase();
+                &lowered
+            }
+        };
+        match self.entries.get_mut(key) {
+            Some(entry) => {
+                entry.count = entry.count.saturating_add(1);
+                entry.last_seen = entry.last_seen.max(now);
+                false
+            }
+            None => {
+                self.entries.insert(
+                    key.to_string(),
+                    Entry {
+                        word: word.to_string(),
+                        count: 1,
+                        last_seen: now,
+                    },
+                );
+                true
             }
         }
-        self.evict();
     }
 
     /// Drops the least recently seen words until the store fits.
@@ -157,16 +276,20 @@ impl Vocabulary {
         if self.entries.len() <= MAX_ENTRIES {
             return;
         }
-        let mut keys: Vec<(u64, String)> = self
+        let excess = self.entries.len() - MAX_ENTRIES;
+        // Oldest first, and by key inside one second so the result does not
+        // depend on the hash map's order. Only the ones being lost have to be
+        // ordered, so the store is partitioned rather than sorted: on a full
+        // store that is fifty thousand comparisons instead of a sort of them,
+        // and fifty strings cloned instead of fifty thousand.
+        let mut keys: Vec<(u64, &str)> = self
             .entries
             .iter()
-            .map(|(key, entry)| (entry.last_seen, key.clone()))
+            .map(|(key, entry)| (entry.last_seen, key.as_str()))
             .collect();
-        // Oldest first, and by key inside one second so the result does not
-        // depend on the hash map's order.
-        keys.sort();
-        let excess = self.entries.len() - MAX_ENTRIES;
-        for (_, key) in keys.into_iter().take(excess) {
+        keys.select_nth_unstable_by(excess - 1, |a, b| a.cmp(b));
+        let doomed: Vec<String> = keys[..excess].iter().map(|(_, key)| (*key).to_string()).collect();
+        for key in doomed {
             self.entries.remove(&key);
         }
     }
@@ -229,7 +352,7 @@ impl Vocabulary {
     /// file edited by hand that holds `The` and `the` comes back as one word
     /// with the first spelling.
     pub fn parse(text: &str) -> Self {
-        let mut entries: HashMap<String, Entry> = HashMap::new();
+        let mut entries = WordMap::default();
         for line in text.lines() {
             let mut parts = line.split_whitespace();
             let (Some(word), Some(count), Some(last_seen)) =
@@ -265,9 +388,60 @@ impl Vocabulary {
 /// anything shorter than [`MIN_CHARS`], and anything that starts with a digit,
 /// because `123` and `3rd` are numbers rather than words.
 fn tokens(text: &str) -> impl Iterator<Item = &str> {
-    text.split(|ch: char| !(ch.is_alphanumeric() || ch == '_'))
+    text.split(|ch: char| !is_word_char(ch))
         .filter(|word| word.chars().count() >= MIN_CHARS)
         .filter(|word| !word.starts_with(|ch: char| ch.is_ascii_digit()))
+}
+
+/// Which bytes of an ASCII text can be part of a word.
+///
+/// `true` for a letter, a digit and the underscore, and `false` for everything
+/// else, which is [`is_word_char`] asked of a byte.
+const WORD_BYTE: [bool; 256] = {
+    let mut table = [false; 256];
+    let mut byte = 0usize;
+    while byte < 256 {
+        let at = byte as u8;
+        table[byte] = (at >= b'0' && at <= b'9')
+            || (at >= b'a' && at <= b'z')
+            || (at >= b'A' && at <= b'Z')
+            || at == b'_';
+        byte += 1;
+    }
+    table
+};
+
+/// Calls `sink` with every word of `text`, which has to be ASCII.
+///
+/// The words [`tokens`] yields, without decoding: `split` reads a character at a
+/// time and asks the Unicode tables whether it is alphanumeric, and on a hundred
+/// megabyte file finding the spaces that way costs 375 ms of the 830 a save
+/// spent learning. A byte of ASCII decides it alone.
+fn for_each_ascii_token<'a>(text: &'a str, mut sink: impl FnMut(&'a str)) {
+    let bytes = text.as_bytes();
+    let mut at = 0;
+    while at < bytes.len() {
+        while at < bytes.len() && !WORD_BYTE[bytes[at] as usize] {
+            at += 1;
+        }
+        let start = at;
+        while at < bytes.len() && WORD_BYTE[bytes[at] as usize] {
+            at += 1;
+        }
+        if at - start < MIN_CHARS || bytes[start].is_ascii_digit() {
+            continue;
+        }
+        sink(&text[start..at]);
+    }
+}
+
+/// Whether `ch` can be part of a word.
+///
+/// One definition for the split and for the chunked learning's idea of where a
+/// word ends: two copies of it would let a token be counted from the whole text
+/// and not from the chunks.
+fn is_word_char(ch: char) -> bool {
+    ch.is_alphanumeric() || ch == '_'
 }
 
 #[cfg(test)]
@@ -344,6 +518,54 @@ mod tests {
         assert!(short.is_empty());
         let doubled = Vocabulary::parse("The 1 1\nthe 2 2\n");
         assert_eq!(doubled.len(), 1);
+    }
+
+    #[test]
+    fn the_byte_table_finds_the_same_words_as_the_character_rule() {
+        // The table is an accelerator for the definition, so what it finds has
+        // to be what `tokens` finds -- every one of these is ASCII, which is the
+        // only thing the table is asked about.
+        for text in [
+            "",
+            "the cat sat on the mat, 42 and 7th",
+            "snake_case_name andCamelCase __dunder__ _x",
+            "a aa aaa aaaa",
+            "\t\n\r  \u{0b}\u{0c}",
+            "x = 1; y = 22; zz = 333;",
+            "trailing_word",
+            "leading word",
+        ] {
+            let mut table: Vec<&str> = Vec::new();
+            for_each_ascii_token(text, |word| table.push(word));
+            let character: Vec<&str> = tokens(text).collect();
+            assert_eq!(table, character, "on {text:?}");
+        }
+    }
+
+    #[test]
+    fn learning_a_document_a_chunk_at_a_time_counts_the_whole_text() {
+        // A rope hands its text over in chunks, and a chunk boundary can fall
+        // inside a word: the two ways in have to count the same store, or a save
+        // would learn a word split in two and a count that depends on where the
+        // rope happened to cut.
+        for text in [
+            "one two three".to_string(),
+            "a".repeat(4096),
+            "wordy ".repeat(2000),
+            format!("{} {}", "x".repeat(1500), "y".repeat(1500)),
+            ["alpha", "bravo", "charlie", "delta"]
+                .iter()
+                .map(|word| word.repeat(97))
+                .collect::<Vec<String>>()
+                .join("_"),
+        ] {
+            let document = nn_core::Document::from_text(&text);
+            let mut whole = Vocabulary::new();
+            whole.learn(&text, 50);
+            let mut chunked = Vocabulary::new();
+            chunked.learn_document(&document, 50);
+            assert_eq!(whole, chunked, "on a document of {} bytes", text.len());
+        }
     }
 
     #[test]

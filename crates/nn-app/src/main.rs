@@ -8185,10 +8185,25 @@ impl State {
     /// Called after a save, never before: a write that failed because the path
     /// is read-only must not teach the editor words the reader then loses.
     fn learn_words(&mut self) {
-        let text = self.tab().editor.doc.text();
+        if !self.settings.vocabulary {
+            return;
+        }
+        // Above the large-file ceiling a save does not re-read the document,
+        // for the reason it does not re-lex it there either: a hundred megabytes
+        // is eighteen million tokens counted for a store that holds fifty
+        // thousand, and the completion the store feeds already offers the words
+        // of the document that is open.
+        if self.tab().editor.is_large() {
+            return;
+        }
         let now = nn_core::now_secs().max(0) as u64;
-        self.vocabulary.learn(&text, now);
-        self.vocabulary.save();
+        // Taken out and put back: the store is the thing being written, and the
+        // document is read through `self`. The words are counted a rope chunk at
+        // a time, so no copy of the document is made on the way.
+        let mut vocabulary = std::mem::take(&mut self.vocabulary);
+        vocabulary.learn_document(&self.tab().editor.doc, now);
+        vocabulary.save();
+        self.vocabulary = vocabulary;
     }
 
     /// Answers `Forget Learned Words`.
