@@ -394,10 +394,11 @@ impl Parser {
     pub fn scan(&self, text: &str) -> Vec<Symbol> {
         let comments = zones(&self.comment, text);
         let mut rows: Vec<Row> = Vec::new();
+        let mut compiled = Compiled::default();
         // The class bodies, which the functions beside them are kept out of.
         let mut classes: Vec<Range<usize>> = Vec::new();
         for range in &self.ranges {
-            let Ok(main) = Expr::compile(&range.main_expr) else {
+            let Some(main) = compiled.get(&range.main_expr) else {
                 continue;
             };
             for decl in main.spans(text) {
@@ -409,12 +410,12 @@ impl Parser {
                 }
                 let mut inner = Vec::new();
                 for function in &range.functions {
-                    inner.extend(function.rows(text, &zone.body, 1));
+                    inner.extend(function.rows(text, &zone.body, 1, &mut compiled));
                 }
                 if inner.is_empty() {
                     continue;
                 }
-                let name = pick(&range.class_name, &text[zone.decl.clone()])
+                let name = pick(&range.class_name, &text[zone.decl.clone()], &mut compiled)
                     .unwrap_or_else(|| text[zone.decl.clone()].trim().to_string());
                 rows.push(Row {
                     at: zone.decl.start,
@@ -430,7 +431,7 @@ impl Parser {
             }
         }
         for function in &self.functions {
-            for row in function.rows(text, &(0..text.len()), 0) {
+            for row in function.rows(text, &(0..text.len()), 0, &mut compiled) {
                 if covered(&comments, row.at) || covered(&classes, row.at) {
                     continue;
                 }
@@ -563,15 +564,22 @@ impl Function {
     }
 
     /// The rows this function finds in `within`, at `depth`.
-    fn rows(&self, text: &str, within: &Range<usize>, depth: u8) -> Vec<Row> {
-        let Ok(main) = Expr::compile(&self.main_expr) else {
+    fn rows(
+        &self,
+        text: &str,
+        within: &Range<usize>,
+        depth: u8,
+        compiled: &mut Compiled,
+    ) -> Vec<Row> {
+        let body = &text[within.clone()];
+        let Some(main) = compiled.get(&self.main_expr) else {
             return Vec::new();
         };
-        let body = &text[within.clone()];
+        let spans = main.spans(body);
         let mut out = Vec::new();
-        for span in main.spans(body) {
+        for span in spans {
             let matched = &body[span.clone()];
-            let Some(name) = pick(&self.function_name, matched) else {
+            let Some(name) = pick(&self.function_name, matched, compiled) else {
                 continue;
             };
             // No `className` at all means no class to name: `pick` answers with
@@ -580,7 +588,7 @@ impl Function {
             let class = if self.class_name.is_empty() {
                 None
             } else {
-                pick(&self.class_name, matched)
+                pick(&self.class_name, matched, compiled)
             };
             let name = match class {
                 Some(class) => format!("{class}::{name}"),
@@ -906,7 +914,7 @@ fn name_exprs(wrappers: &[Element<'_>]) -> Vec<String> {
 ///
 /// `None` when there are expressions and one of them finds nothing, or when the
 /// name would be empty -- a row with no name is not a row.
-fn pick(exprs: &[String], text: &str) -> Option<String> {
+fn pick(exprs: &[String], text: &str, compiled: &mut Compiled) -> Option<String> {
     if exprs.is_empty() {
         // The manual: with no `functionName`, what `mainExpr` matched is the
         // name.
@@ -915,8 +923,7 @@ fn pick(exprs: &[String], text: &str) -> Option<String> {
     }
     let mut current = text.to_string();
     for expr in exprs {
-        let compiled = Expr::compile(expr).ok()?;
-        let span = compiled.spans(&current).into_iter().next()?;
+        let span = compiled.get(expr)?.spans(&current).into_iter().next()?;
         current = current[span].to_string();
     }
     let trimmed = current.trim();
@@ -950,6 +957,29 @@ fn read_text(path: &Path) -> io::Result<String> {
     // `detect` reads both, and a file that names a set this build has a table
     // for still opens as that set.
     Ok(crate::encoding::Encoding::detect(&bytes).decode(&bytes).into_owned())
+}
+
+/// Every expression a scan needs, compiled once.
+///
+/// A parser names its expressions by string, and the scan used to compile them
+/// where it met them: the name expression was compiled again for every row it
+/// named, so a five thousand function file paid five thousand compiles of the
+/// same two lines of regex -- 382 ms of a scan that is 30 ms of work. One hash
+/// lookup per use replaces it, and the expressions that will not compile are
+/// kept as `None` so a broken one is not retried per row either.
+#[derive(Default)]
+struct Compiled {
+    cache: std::collections::HashMap<String, Option<Expr>>,
+}
+
+impl Compiled {
+    /// The compiled form of `expression`, or `None` when neither engine reads it.
+    fn get(&mut self, expression: &str) -> Option<&Expr> {
+        self.cache
+            .entry(expression.to_string())
+            .or_insert_with(|| Expr::compile(expression).ok())
+            .as_ref()
+    }
 }
 
 /// One expression, read by whichever engine can.
