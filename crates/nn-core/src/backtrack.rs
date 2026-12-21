@@ -188,7 +188,19 @@ enum Inst {
     /// Run the sub-program at `sub` and keep its first answer: no coming back.
     Commit { sub: usize, next: usize },
     /// Ask the sub-program at `sub` whether it matches here, or before here.
-    Look { sub: usize, next: usize, ahead: bool, positive: bool },
+    ///
+    /// `reach` is the most characters the sub-program can consume, which is what
+    /// bounds a look-behind's walk backwards: the assertion has to end at the
+    /// position the run is at, so a sub-program that can consume at most `reach`
+    /// characters cannot have started further back than that. `None` is a
+    /// sub-program that can consume any number of them.
+    Look {
+        sub: usize,
+        next: usize,
+        ahead: bool,
+        positive: bool,
+        reach: Option<usize>,
+    },
     SetMark(usize),
     CheckMark(usize),
     /// The end of a sub-program: its answer is the position it reached.
@@ -1033,6 +1045,7 @@ impl Writer {
                     next: 0,
                     ahead: *ahead,
                     positive: *positive,
+                    reach: None,
                 });
                 let sub = self.insts.len();
                 self.compile(node)?;
@@ -1043,6 +1056,7 @@ impl Writer {
                     next,
                     ahead: *ahead,
                     positive: *positive,
+                    reach: self.reach(sub),
                 };
             }
             Ast::Atomic(node) => {
@@ -1062,6 +1076,75 @@ impl Writer {
         }
         self.limit()?;
         Ok(())
+    }
+
+    /// The most characters the sub-program at `sub` can consume before its
+    /// `Return`, or `None` if it can consume any number of them.
+    ///
+    /// What it is for: a look-behind asks whether the sub-program matches text
+    /// *ending* at the position the run is at, and the walk backwards tries every
+    /// start point. A three-character assertion was therefore three characters'
+    /// worth of work per start point, back to the beginning of the document, at
+    /// every position of the document: `(?<=fn )handler` on a megabyte did not
+    /// finish in five minutes. With this, the walk starts `reach` characters back
+    /// and no further.
+    ///
+    /// Conservative on purpose: a branch, a loop or a back-reference that could
+    /// run any number of times answers `None`, and the walk is the one it always
+    /// was. Only the bounded shapes -- literals, sets, short alternations -- get
+    /// the bound, and those are what a look-behind is normally written with.
+    fn reach(&self, sub: usize) -> Option<usize> {
+        // Depth-first over the instruction graph, counting the consuming
+        // instructions along the longest path. A node met twice is a loop, and a
+        // loop can run any number of times.
+        let mut seen: Vec<usize> = Vec::new();
+        self.reach_from(sub, &mut seen)
+    }
+
+    fn reach_from(&self, pc: usize, seen: &mut Vec<usize>) -> Option<usize> {
+        if seen.contains(&pc) {
+            return None;
+        }
+        seen.push(pc);
+        let answer = match self.insts.get(pc)? {
+            Inst::Char { .. }
+            | Inst::Any { .. }
+            | Inst::Class { .. }
+            | Inst::SetMark(_)
+            | Inst::CheckMark(_) => {
+                // The last three consume nothing and are not reached here; the
+                // three that do consume are one character each.
+                let rest = self.reach_from(pc + 1, seen);
+                match (matches!(self.insts[pc], Inst::SetMark(_) | Inst::CheckMark(_)), rest) {
+                    (true, Some(n)) => Some(n),
+                    (true, None) => None,
+                    (false, Some(n)) => n.checked_add(1),
+                    (false, None) => None,
+                }
+            }
+            Inst::Start { .. }
+            | Inst::End { .. }
+            | Inst::TextStart
+            | Inst::TextEnd { .. }
+            | Inst::Boundary { .. }
+            | Inst::Save(_) => self.reach_from(pc + 1, seen),
+            Inst::Jmp(to) => self.reach_from(*to, seen),
+            Inst::Split { first, second } => {
+                let a = self.reach_from(*first, seen);
+                let b = self.reach_from(*second, seen);
+                a.zip(b).map(|(a, b)| a.max(b))
+            }
+            Inst::Backref { .. } => None,
+            Inst::Commit { sub, next } | Inst::Look { sub, next, .. } => {
+                let inside = self.reach_from(*sub, seen);
+                let after = self.reach_from(*next, seen);
+                inside.zip(after).map(|(inside, after)| inside + after)
+            }
+            Inst::Return => Some(0),
+            Inst::Match => Some(0),
+        };
+        seen.pop();
+        answer
     }
 
     fn alt(&mut self, branches: &[Ast]) -> Result<(), String> {
@@ -1232,7 +1315,36 @@ struct Machine<'a> {
     steps: usize,
 }
 
-impl Machine<'_> {
+impl<'a> Machine<'a> {
+    fn new(pattern: &'a Pattern, text: &'a str) -> Self {
+        Self {
+            pattern,
+            text,
+            caps: vec![None; 2 * pattern.groups],
+            marks: vec![0; pattern.marks],
+            trail: Vec::new(),
+            steps: 0,
+        }
+    }
+
+    /// Puts the machine back to the state a fresh one would be in.
+    ///
+    /// A scan tries every position in the text, and each try used to build a
+    /// machine of its own: three allocations and three zeroings per character of
+    /// the document, which on a megabyte of text is where a lookaround search
+    /// spent most of its time. The vectors keep their capacity, so a position
+    /// costs a `fill` rather than an allocation.
+    fn reset(&mut self, pattern: &'a Pattern, text: &'a str) {
+        self.pattern = pattern;
+        self.text = text;
+        self.steps = 0;
+        self.caps.clear();
+        self.caps.resize(2 * pattern.groups, None);
+        self.marks.clear();
+        self.marks.resize(pattern.marks, 0);
+        self.trail.clear();
+    }
+
     /// The end of the first match starting at `from`, in the order the pattern
     /// prefers them.
     ///
@@ -1362,12 +1474,13 @@ impl Machine<'_> {
                     next,
                     ahead,
                     positive,
+                    reach,
                 } => {
                     let kept = self.trail.len();
                     let holds = if ahead {
                         self.exec(sub, pos, None).is_some()
                     } else {
-                        self.look_behind(sub, pos)
+                        self.look_behind(sub, pos, reach)
                     };
                     // A positive assertion keeps what it captured, because a
                     // reader who wrote `(?=(\d+))` meant that group; a negative
@@ -1407,14 +1520,30 @@ impl Machine<'_> {
     }
 
     /// Whether the text ending at `pos` matches the sub-program at `sub`.
-    fn look_behind(&mut self, sub: usize, pos: usize) -> bool {
+    ///
+    /// The walk stops `reach` characters back: a sub-program that consumes at
+    /// most that many cannot start further away and still end here. `None` is a
+    /// sub-program that can consume any number of characters, and then every
+    /// start point is tried, as before.
+    fn look_behind(&mut self, sub: usize, pos: usize, reach: Option<usize>) -> bool {
         let mut start = Some(pos);
+        let mut left = reach;
         while let Some(from) = start {
+            if left == Some(0) {
+                // One more try at the furthest start the assertion can reach.
+                let kept = self.trail.len();
+                if self.exec(sub, from, Some(pos)).is_some() {
+                    return true;
+                }
+                self.rollback(kept);
+                return false;
+            }
             let kept = self.trail.len();
             if self.exec(sub, from, Some(pos)).is_some() {
                 return true;
             }
             self.rollback(kept);
+            left = left.map(|n| n.saturating_sub(1));
             start = backward(self.text, from);
         }
         false
@@ -1504,17 +1633,16 @@ impl Pattern {
 
     /// One attempt at one position, which can also say that it ran out of steps.
     fn attempt(&self, text: &str, at: usize) -> Attempt {
+        let mut machine = Machine::new(self, text);
+        self.attempt_on(&mut machine, text, at)
+    }
+
+    /// The same, with the machine a scan reuses between positions.
+    fn attempt_on<'m>(&'m self, machine: &mut Machine<'m>, text: &'m str, at: usize) -> Attempt {
         if at > text.len() || !text.is_char_boundary(at) {
             return Attempt::Miss;
         }
-        let mut machine = Machine {
-            pattern: self,
-            text,
-            caps: vec![None; 2 * self.groups],
-            marks: vec![0; self.marks],
-            trail: Vec::new(),
-            steps: 0,
-        };
+        machine.reset(self, text);
         let over = |machine: &Machine<'_>| machine.steps > MATCH_LIMIT;
         if machine.exec(0, at, None).is_none() {
             return if over(&machine) {
@@ -1553,9 +1681,12 @@ impl Pattern {
     pub fn find_all_capped(&self, text: &str, cap: usize) -> Vec<Range<usize>> {
         let mut found = Vec::new();
         let mut at = 0;
+        // One machine for the whole walk rather than one per position: the walk
+        // visits every character of the text, and building a machine at each of
+        // them was the allocation cost of a lookaround search.
+        let mut machine = Machine::new(self, text);
         while found.len() < cap {
-
-            match self.attempt(text, at) {
+            match self.attempt_on(&mut machine, text, at) {
                 Attempt::Hit(hit) => {
                     let range = hit.groups[0].clone().expect("the whole match");
                     let start = range.start;
@@ -1951,6 +2082,22 @@ mod tests {
     #[test]
     fn every_position_is_tried_and_a_multibyte_character_moves_whole() {
         assert_eq!(hits(r"(?<=é)x", "éx ex"), vec!["x"]);
+
+        // The walk backwards is bounded by what the assertion can consume, which
+        // is what keeps a look-behind from trying every start point in the
+        // document at every position of it.
+        let bounded = pattern(r"(?<=fn )handler");
+        let reach = bounded.insts.iter().find_map(|inst| match inst {
+            Inst::Look { reach, .. } => Some(*reach),
+            _ => None,
+        });
+        assert_eq!(reach, Some(Some(3)), "a three character assertion");
+        let loosened = pattern(r"(?<=\w+)x");
+        let reach = loosened.insts.iter().find_map(|inst| match inst {
+            Inst::Look { reach, .. } => Some(*reach),
+            _ => None,
+        });
+        assert_eq!(reach, Some(None), "a loop can consume any number of them");
         assert_eq!(hits(r"(?<!é)x", "éx ex"), vec!["x"]);
         // An offset inside a character is not a place a match can start.
         assert!(pattern("x").match_at("é", 1).is_none());
