@@ -42,7 +42,7 @@ use crate::lexer::{LexState, Lexer};
 /// a line is coloured at its head and plain after, which is what the large-file
 /// ceiling already does to a whole document: the colour is a reading aid, and
 /// nobody reads a minified file by its colours.
-const MAX_LINE_CHARS: usize = 64 * 1024;
+pub(crate) const MAX_LINE_CHARS: usize = 64 * 1024;
 
 /// The text of one line to lex, or `None` when it is past [`MAX_LINE_CHARS`].
 ///

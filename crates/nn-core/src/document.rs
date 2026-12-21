@@ -102,6 +102,19 @@ const HIDDEN: usize = usize::MAX;
 /// Style index meaning "unstyled".
 pub const STYLE_DEFAULT: Style = 0;
 
+/// The styles of a line nobody has coloured, for a reader that wants a slice.
+///
+/// A line with no styles of its own answers from this window rather than from a
+/// buffer of its own: long enough that a reader asking for a column inside it
+/// gets [`STYLE_DEFAULT`] and `.last()` still answers with a style, short
+/// enough to cost nothing. A column past the window answers `None` from `get`,
+/// which is the default every reader already falls back to.
+///
+/// The window is one byte longer than the longest line the lexer colours, so a
+/// line it would colour answers its whole length and a longer one answers the
+/// window and the reader's own fallback for the rest.
+const PLAIN_STYLES: &[Style] = &[STYLE_DEFAULT; crate::highlighter::MAX_LINE_CHARS + 1];
+
 /// Scintilla's `SC_FOLDLEVELBASE`: the level of an unfolded top-level line.
 pub const FOLD_LEVEL_BASE: FoldLevel = 0x400;
 /// Scintilla's `SC_FOLDLEVELWHITEFLAG`: the line is blank.
@@ -222,8 +235,9 @@ struct CarriedStyles {
     start_line: usize,
     /// How far into that line the edit starts.
     start_col: usize,
-    /// The styled lines the edit covered, in order.
-    old: Vec<Arc<[Style]>>,
+    /// The styled lines the edit covered, in order, `None` where the line has
+    /// no styles of its own to carry.
+    old: Vec<Option<Arc<[Style]>>>,
     /// How many of the last old line's styles are the tail the edit keeps.
     tail_len: usize,
 }
@@ -245,7 +259,15 @@ pub struct Document {
     /// `styles.len()` is the line count and `styles[line].len()` is that line's
     /// length without its terminator, both kept by [`Document::graft_styles`]
     /// and the arrays it is built beside.
-    styles: Arc<Vec<Arc<[Style]>>>,
+    ///
+    /// A line is `None` while nothing has coloured it, which is not a missing
+    /// line: it is a line that is [`STYLE_DEFAULT`] from one end to the other,
+    /// and [`Document::line_styles`] answers for it from [`PLAIN_STYLES`]. Every
+    /// line of a document nobody has coloured is in that state, so a 200 MB file
+    /// opens with one slot per line rather than a byte per character -- it used
+    /// to open with 200 MB of `STYLE_DEFAULT`, one allocation per line, to say
+    /// nothing at all.
+    styles: Arc<Vec<Option<Arc<[Style]>>>>,
     fold_levels: Vec<FoldLevel>,
     markers: Vec<Marker>,
     lex_states: Vec<u8>,
@@ -305,6 +327,13 @@ pub struct Document {
     /// because wrapping needs every line's length and reaching into the rope for
     /// each one is a tree descent.
     line_lens: Vec<u32>,
+    /// A number per line that moves when that line's text or styling does.
+    ///
+    /// For a cache that keeps a picture of the line rather than the line: a
+    /// thumbnail's bands are redrawn when the line under them is a different
+    /// line, and a line number and a length cannot tell a rewrite from a line
+    /// that was always that long. Four bytes a line buys the answer.
+    ink: Vec<u32>,
     /// Columns to wrap at, or 0 for no wrapping.
     ///
     /// The width is the pane's to decide -- it is how many columns the pane has
@@ -397,13 +426,11 @@ impl Document {
                 len as u32
             })
             .collect();
-        let styles: Vec<Arc<[Style]>> = line_lens
-            .iter()
-            .map(|&len| Arc::from(vec![STYLE_DEFAULT; len as usize]))
-            .collect();
+        let styles: Vec<Option<Arc<[Style]>>> = vec![None; lines];
         Self {
             rope,
             styles: Arc::new(styles),
+            ink: vec![0; lines],
             fold_levels: vec![FOLD_LEVEL_BASE; lines],
             markers: vec![0; lines],
             lex_states: vec![0; lines],
@@ -662,6 +689,23 @@ impl Document {
         }
     }
 
+    /// A number that moves when `line`'s text or styling does.
+    ///
+    /// Two lines can have the same length and the same styles and still be
+    /// different text, which is what a cache that keeps a picture of the line has
+    /// to be able to tell apart. The number is not a revision of the document:
+    /// it is per line, and it does not move when another line changes.
+    pub fn line_ink(&self, line: usize) -> u32 {
+        self.ink.get(line).copied().unwrap_or(0)
+    }
+
+    /// Moves [`Document::line_ink`] for `line`, and says so nowhere else.
+    fn ink_moved(&mut self, line: usize) {
+        if let Some(ink) = self.ink.get_mut(line) {
+            *ink = ink.wrapping_add(1);
+        }
+    }
+
     /// The character at `char_idx`, if it is in bounds.
     pub fn char_at(&self, char_idx: usize) -> Option<char> {
         if char_idx < self.rope.len_chars() {
@@ -865,12 +909,8 @@ impl Document {
         let line_lens: Vec<u32> = (0..self.rope.len_lines())
             .map(|line| self.line_range(line).len() as u32)
             .collect();
-        self.styles = Arc::new(
-            line_lens
-                .iter()
-                .map(|&len| Arc::from(vec![STYLE_DEFAULT; len as usize]))
-                .collect(),
-        );
+        self.styles = Arc::new(vec![None; line_lens.len()]);
+        self.ink = vec![0; line_lens.len()];
         self.line_lens = line_lens;
         self.wrap_cache.clear();
         self.rows_moved();
@@ -898,6 +938,7 @@ impl Document {
         // in either pane copies it once, and only the first write after a mirror
         // pays that.
         self.styles = Arc::clone(&other.styles);
+        self.ink.clone_from(&other.ink);
         debug_assert_eq!(self.styles.len(), self.rope.len_lines());
         self.lex_states.clone_from(&other.lex_states);
         self.fold_levels.clone_from(&other.fold_levels);
@@ -1062,6 +1103,7 @@ impl Document {
         self.markers.resize(want, 0);
         self.lex_states.resize(want, 0);
         self.line_lens.resize(want, 0);
+        self.ink.resize(want, 0);
         if self.folded.len() != want {
             self.folded.resize(want, false);
             self.collapsed = self.folded.iter().filter(|&&folded| folded).count();
@@ -1088,15 +1130,12 @@ impl Document {
         // `Arc::clone`, not a copy of the bytes: the lines the edit does not
         // change are the lines the document already has, and a keystroke should
         // not copy a coloured line to find out that it is keeping it.
-        let old: Vec<Arc<[Style]>> = (start_line..=end_line)
-            .map(|line| {
-                self.styles
-                    .get(line)
-                    .map_or_else(|| Arc::from(Vec::new()), Arc::clone)
-            })
+        let old: Vec<Option<Arc<[Style]>>> = (start_line..=end_line)
+            .map(|line| self.styles.get(line).cloned().flatten())
             .collect();
         let tail_len = old
             .last()
+            .and_then(|styles| styles.as_ref())
             .map_or(0, |styles| styles.len().saturating_sub(end_col));
         CarriedStyles {
             start_line,
@@ -1125,30 +1164,52 @@ impl Document {
                 .saturating_sub(start_line)
                 .max(1),
         );
-        let mut fresh: Vec<Vec<Style>> = Vec::with_capacity(lines);
-        for line in start_line..start_line + lines {
-            let len = self.line_lens.get(line).copied().unwrap_or(0) as usize;
-            fresh.push(vec![STYLE_DEFAULT; len]);
-        }
+        // A line the edit recreates is unstyled unless the head or the tail of
+        // the old styling lands on it: the default is not a byte to copy, so a
+        // line that keeps nothing from the old one keeps nothing at all.
+        let mut fresh: Vec<Option<Arc<[Style]>>> = vec![None; lines];
+        let len_of = |line: usize| self.line_lens.get(line).copied().unwrap_or(0) as usize;
+        let head = old.first().and_then(|styles| styles.as_deref()).unwrap_or(&[]);
+        let last_old = old.last().and_then(|styles| styles.as_deref()).unwrap_or(&[]);
         // The head: the first old line's styles before the edit, where the new
         // first line is still long enough to hold them.
-        if let (Some(first), Some(dst)) = (old.first(), fresh.first_mut()) {
-            let n = start_col.min(first.len()).min(dst.len());
-            dst[..n].copy_from_slice(&first[..n]);
+        if !head.is_empty() {
+            let dst_len = len_of(start_line);
+            let n = start_col.min(head.len()).min(dst_len);
+            if n > 0 {
+                let mut dst = vec![STYLE_DEFAULT; dst_len];
+                dst[..n].copy_from_slice(&head[..n]);
+                fresh[0] = Some(Arc::from(dst));
+            }
         }
         // The tail: the last old line's styles after the edit, at the end of the
         // last line the edit made, because that is where that text sits now.
-        if let (Some(last_old), Some(dst)) = (old.last(), fresh.last_mut()) {
+        if !last_old.is_empty() && tail_len > 0 {
+            let at_line = start_line + lines - 1;
+            let dst_len = len_of(at_line);
             let tail = &last_old[last_old.len().saturating_sub(tail_len)..];
-            let take = tail.len().min(dst.len());
-            let at = dst.len() - take;
-            dst[at..].copy_from_slice(&tail[tail.len() - take..]);
+            let take = tail.len().min(dst_len);
+            if take > 0 {
+                let mut dst = match fresh.last().and_then(|styles| styles.as_ref()) {
+                    Some(existing) => existing.to_vec(),
+                    None => vec![STYLE_DEFAULT; dst_len],
+                };
+                if dst.len() < take {
+                    dst.resize(take, STYLE_DEFAULT);
+                }
+                let from = dst.len() - take;
+                dst[from..].copy_from_slice(&tail[tail.len() - take..]);
+                *fresh.last_mut().expect("the edit made a line") = Some(Arc::from(dst));
+            }
         }
         // The lines the edit replaced lose their old chunks; the fresh ones take
         // their place, and `splice` moves the rest of the index.
         let end = (start_line + old.len()).min(self.styles.len());
-        Arc::make_mut(&mut self.styles).splice(start_line..end, fresh.into_iter().map(Arc::from));
+        Arc::make_mut(&mut self.styles).splice(start_line..end, fresh);
         debug_assert_eq!(self.styles.len(), self.rope.len_lines());
+        for line in start_line..start_line + lines {
+            self.ink_moved(line);
+        }
     }
 
     /// The styles of `line`, made writable, copying the line first if another
@@ -1159,11 +1220,18 @@ impl Document {
     /// what that costs: a split view stops doubling the style array in memory and
     /// stops copying it per keystroke, and only the line being coloured is copied.
     fn styles_mut(&mut self, line: usize) -> Option<&mut [Style]> {
+        let len = self.line_len(line);
         let chunk = Arc::make_mut(&mut self.styles).get_mut(line)?;
-        if Arc::get_mut(chunk).is_none() {
-            *chunk = Arc::from(chunk.to_vec());
+        if chunk.is_none() {
+            // The first write to a line that had no styles of its own: it gets
+            // its own, one byte per character, from here on.
+            *chunk = Some(Arc::from(vec![STYLE_DEFAULT; len]));
         }
-        Arc::get_mut(chunk)
+        let styles = chunk.as_mut()?;
+        if Arc::get_mut(styles).is_none() {
+            *styles = Arc::from(styles.to_vec());
+        }
+        Arc::get_mut(styles)
     }
 
     /// The style of the character at `char_idx`.
@@ -1176,6 +1244,7 @@ impl Document {
         let column = char_idx - self.rope.line_to_char(line);
         self.styles
             .get(line)
+            .and_then(|styles| styles.as_deref())
             .and_then(|styles| styles.get(column))
             .copied()
             .unwrap_or(STYLE_DEFAULT)
@@ -1198,6 +1267,7 @@ impl Document {
             });
         if changed {
             self.revision = self.revision.wrapping_add(1);
+            self.ink_moved(line);
         }
     }
 
@@ -1226,7 +1296,11 @@ impl Document {
             }
             // The range ended inside this line, or in the terminator that ends
             // it: either way there is nothing on the next one.
-            if end <= line_start + styles.len() {
+            let done = end <= line_start + styles.len();
+            if from < to {
+                self.ink_moved(line);
+            }
+            if done {
                 break;
             }
             line += 1;
@@ -1237,7 +1311,8 @@ impl Document {
     /// The styles of `line`'s characters, excluding its terminator.
     pub fn line_styles(&self, line: usize) -> &[Style] {
         match self.styles.get(line) {
-            Some(styles) => styles,
+            Some(Some(styles)) => styles,
+            Some(None) => &PLAIN_STYLES[..self.line_len(line).min(PLAIN_STYLES.len())],
             None => &[],
         }
     }
@@ -1245,12 +1320,22 @@ impl Document {
     /// The styles of a range inside one line, for a drawer that draws a window
     /// of it.
     pub fn style_slice(&self, line: usize, range: Range<usize>) -> &[Style] {
-        let Some(styles) = self.styles.get(line) else {
+        let Some(slot) = self.styles.get(line) else {
             return &[];
         };
-        let start = range.start.min(styles.len());
-        let end = range.end.min(styles.len());
-        &styles[start..end]
+        let len = match slot {
+            Some(styles) => styles.len(),
+            None => self.line_len(line),
+        };
+        let start = range.start.min(len);
+        let end = range.end.min(len);
+        match slot {
+            Some(styles) => &styles[start..end],
+            None => {
+                let window = PLAIN_STYLES.len().min(len);
+                &PLAIN_STYLES[start.min(window)..end.min(window)]
+            }
+        }
     }
 
     /// Replaces the styles of `line`'s characters.
@@ -1265,6 +1350,7 @@ impl Document {
         if n > 0 && slot[..n] != styles[..n] {
             slot[..n].copy_from_slice(&styles[..n]);
             self.revision = self.revision.wrapping_add(1);
+            self.ink_moved(line);
         }
     }
 
@@ -1275,8 +1361,11 @@ impl Document {
     /// [`Document::style_slice`], which is a borrow rather than a copy.
     pub fn styles(&self) -> Vec<Style> {
         let mut out = Vec::with_capacity(self.rope.len_chars());
-        for styles in self.styles.iter() {
-            out.extend_from_slice(styles);
+        for (line, styles) in self.styles.iter().enumerate() {
+            match styles {
+                Some(styles) => out.extend_from_slice(styles),
+                None => out.resize(out.len() + self.line_len(line), STYLE_DEFAULT),
+            }
         }
         out
     }
@@ -3298,6 +3387,61 @@ mod tests {
         assert_eq!(doc.segments_of_line(0), 1);
         doc.set_wrap(3);
         assert_eq!(doc.segments_of_line(0), 4);
+    }
+
+    #[test]
+    fn a_line_nobody_coloured_reads_as_defaults_without_holding_them() {
+        // The store is one slot per line until a line is coloured, and a slot is
+        // a window of the default rather than a byte per character: a 200 MB file
+        // used to open with 200 MB of `STYLE_DEFAULT` to say nothing at all.
+        let doc = Document::from_text("abcde\n\nxyz\n");
+        // A line with characters answers with a style per character, all default,
+        // so `.last()` still says "a character, unstyled" rather than "no line".
+        assert_eq!(doc.line_styles(0), &[0, 0, 0, 0, 0]);
+        assert_eq!(doc.line_styles(0).last(), Some(&0));
+        // An empty line has no characters and says so.
+        assert!(doc.line_styles(1).is_empty());
+        assert_eq!(doc.line_styles(1).last(), None);
+        assert_eq!(doc.line_styles(2), &[0, 0, 0]);
+        assert_eq!(doc.style_at(7), 0);
+        // The window is per line, not per document: a slice of one is that line's
+        // styles and nothing beside them.
+        assert_eq!(doc.style_slice(2, 1..3), &[0, 0]);
+        assert_eq!(doc.styles(), vec![0; 8]);
+        // Colouring one character gives that line a store of its own, and the
+        // bytes either side of it stay default.
+        let mut doc = doc;
+        doc.set_style_at(1, 3);
+        assert_eq!(doc.line_styles(0), &[0, 3, 0, 0, 0]);
+        assert_eq!(doc.line_styles(2), &[0, 0, 0]);
+    }
+
+    #[test]
+    fn the_ink_of_a_line_moves_when_its_text_or_its_styling_does() {
+        // What a thumbnail's cache asks: is the line under this band still the
+        // line the band drew? A line number and a length cannot tell a rewrite
+        // from a line that was always that long, and one line going in at the top
+        // leaves every band on the line it was already on.
+        let mut doc = Document::from_text("aaa\nbbb\nccc\n");
+        let start = [doc.line_ink(0), doc.line_ink(1), doc.line_ink(2)];
+        doc.insert(0, "z");
+        assert_ne!(doc.line_ink(0), start[0], "the line the text went into");
+        assert_eq!(doc.line_ink(1), start[1], "the line beside it is the line it was");
+        // Same length, different text: an overwrite is still a rewrite.
+        let at = doc.line_to_char(1);
+        doc.remove(at..at + 3);
+        doc.insert(at, "bbb");
+        assert_eq!(doc.line_len(1), 3);
+        assert_ne!(doc.line_ink(1), start[1], "same length is not the same line");
+        // Colouring moves it too, because the picture is of the colours as well.
+        let before = doc.line_ink(2);
+        let at = doc.line_to_char(2);
+        doc.set_style_at(at, 5);
+        assert_ne!(doc.line_ink(2), before, "the colours changed");
+        // And an edit that lands on one line leaves the others alone.
+        let untouched = doc.line_ink(2);
+        doc.insert(0, "q");
+        assert_eq!(doc.line_ink(2), untouched, "another line's edit");
     }
 
     #[test]

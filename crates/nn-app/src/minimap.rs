@@ -116,8 +116,8 @@ struct Band {
     line: usize,
     /// That line's length when its rectangles were built.
     len: usize,
-    /// The address of that line's styles when they were built.
-    styles: usize,
+    /// The line's own number, which moves when its text or styling does.
+    ink: u32,
     /// The scale the rectangles were drawn at, which is the document's longest
     /// sampled line and so moves the whole picture at once.
     scale: f32,
@@ -130,7 +130,7 @@ impl Default for Band {
         Self {
             line: usize::MAX,
             len: 0,
-            styles: 0,
+            ink: 0,
             scale: 0.0,
             runs: Vec::new(),
         }
@@ -420,16 +420,14 @@ impl Minimap {
         for band in 0..bands {
             let line = self.lines[band];
             let len = doc.line_len(line);
-            let styles = doc.line_styles(line).as_ptr() as usize;
+            let ink = doc.line_ink(line);
             let entry = &mut self.bands[band];
-            if entry.line == line && entry.len == len && entry.styles == styles
-                && entry.scale == scale
-            {
+            if entry.line == line && entry.len == len && entry.ink == ink && entry.scale == scale {
                 continue;
             }
             entry.line = line;
             entry.len = len;
-            entry.styles = styles;
+            entry.ink = ink;
             entry.scale = scale;
             entry.runs.clear();
             self.drawn += 1;
@@ -629,8 +627,11 @@ mod tests {
             "the keystroke redrew the picture rather than the band it was in"
         );
         // A line count that moves the grid redraws all of it, because every band
-        // then stands for a different line.
-        doc.insert(0, "\n");
+        // then stands for a different line. Lines added at the top rather than
+        // one: a band whose line, length and ink are all what they were is the
+        // same picture, and one line going in at the top leaves every band on the
+        // line it was already on.
+        doc.insert(0, &"new line\n".repeat(250));
         m.refresh(&mut doc, 500, &palette);
         assert!(m.drawn > 900, "a new first line left the picture as it was");
     }
