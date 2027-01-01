@@ -165,12 +165,33 @@ pub fn key_in(
     }
 }
 
+/// The most characters a window may hold.
+///
+/// A window is counted in lines, because lines are what a screen is made of in
+/// both front-ends -- and in the ordinary document a line is eighty characters,
+/// so four screenfuls are a few thousand and the ceiling never comes up. A
+/// document of very long lines makes the count meaningless: four screens of a
+/// file whose lines are five hundred thousand characters is *sixty million*
+/// characters, and [`occurrences`] read every one of them on every keystroke that
+/// changed the word, to light occurrences that a hundred-cell row cannot show.
+/// The terminal answered a key in 19 ms on such a file and in 0.8 ms on one with
+/// ordinary lines, all of it this pass.
+///
+/// A hundred and twenty-eight thousand characters is four screens of a very wide
+/// terminal (300 columns by 60 rows is 72 000) with room to spare, so the ceiling
+/// is above anything a screen of readable lines can hold.
+pub const MAX_WINDOW_CHARS: usize = 128 * 1024;
+
 /// The characters a screenful of `doc` covers, with a screen either side.
 ///
 /// One helper for both front-ends: the window highlight is a property of what is
 /// drawn, and two of them counted two ways would light different text in the two
 /// programs for the same document. The margin is what makes a scroll of one line
 /// a scroll rather than a rescan of the whole screen twice.
+///
+/// The window stops at [`MAX_WINDOW_CHARS`], counted from its top: what it leaves
+/// out is the tail of a line too long to read across, which no row on the screen
+/// is drawing.
 pub fn window(doc: &mut nn_core::Document, scroll_line: usize, rows: usize) -> Range<usize> {
     let rows = rows.max(1);
     let lines = doc.visible_line_count().max(1);
@@ -178,6 +199,7 @@ pub fn window(doc: &mut nn_core::Document, scroll_line: usize, rows: usize) -> R
     let last = scroll_line.saturating_add(rows.saturating_mul(2)).min(lines - 1);
     let start = doc.line_to_char(first);
     let end = doc.line_to_char(last) + doc.line_len(last);
+    let end = end.min(start.saturating_add(MAX_WINDOW_CHARS));
     start..end
 }
 
@@ -226,6 +248,36 @@ mod tests {
             .into_iter()
             .map(|range| editor.doc.slice(range))
             .collect()
+    }
+
+    #[test]
+    fn a_window_stops_at_its_ceiling_rather_than_at_a_screen_of_long_lines() {
+        // Four screens of a document whose lines are very long is tens of
+        // megabytes of text, and the pass over it ran on every keystroke that
+        // changed the word -- 19 ms a key in the terminal against 0.8 ms on
+        // ordinary lines. The ceiling is counted from the top of the window.
+        let mut doc = Document::from_text(&("x".repeat(500_000) + "\n").repeat(30));
+        let window = window(&mut doc, 0, 30);
+        assert_eq!(
+            window.len(),
+            MAX_WINDOW_CHARS,
+            "a screen of long lines is not bounded by its lines"
+        );
+        assert!(window.end < doc.len_chars(), "the ceiling did not bite");
+    }
+
+    #[test]
+    fn a_window_of_ordinary_lines_is_the_screens_it_says_it_is() {
+        // The ceiling is above any screen of readable lines, so it must not
+        // change what an ordinary document's window is: three screens of lines,
+        // starting one screen above the scroll.
+        let mut doc = Document::from_text(&("word and more words here\n").repeat(400));
+        let window = window(&mut doc, 100, 20);
+        let first = doc.line_to_char(80);
+        let last = 100 + 40;
+        let end = doc.line_to_char(last) + doc.line_len(last);
+        assert_eq!(window, first..end);
+        assert!(window.len() < MAX_WINDOW_CHARS);
     }
 
     #[test]
