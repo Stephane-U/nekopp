@@ -145,7 +145,7 @@ impl<T> Column<T> {
             }
         }
         self.len += 1;
-        #[cfg(test)]
+        #[cfg(debug_assertions)]
         self.check("push");
     }
 
@@ -182,7 +182,7 @@ impl<T> Column<T> {
                 break;
             }
         }
-        #[cfg(test)]
+        #[cfg(debug_assertions)]
         self.check("truncate");
     }
 
@@ -230,7 +230,7 @@ impl<T> Column<T> {
     where
         T: Clone,
     {
-        #[cfg(test)]
+        #[cfg(debug_assertions)]
         self.check("splice_range on entry");
         let at = at.min(self.len);
         let remove = remove.min(self.len - at);
@@ -248,7 +248,7 @@ impl<T> Column<T> {
         if !items.is_empty() {
             self.insert_items(at, items);
         }
-        #[cfg(test)]
+        #[cfg(debug_assertions)]
         self.check("splice_range");
     }
 
@@ -263,10 +263,13 @@ impl<T> Column<T> {
         // The block is found before anything moves: the index is about to be
         // stale by one block's worth of cells, and asking it again mid-removal is
         // how a wrong offset gets a slice of the wrong length.
-        let (block, mut offset) = self.locate(at);
-        let anchor = self.starts[block];
+        let (first, mut offset) = self.locate(at);
+        // The start of the first block touched, kept for the reindex below: it
+        // is the one start a removal cannot change, and every block after it is
+        // a running total of lengths from here.
+        let anchor = self.starts[first];
         let mut left = remove;
-        let mut block = block;
+        let mut block = first;
         while left > 0 && block < self.blocks.len() {
             offset = offset.min(self.blocks[block].len());
             let take = left.min(self.blocks[block].len() - offset);
@@ -292,9 +295,15 @@ impl<T> Column<T> {
             self.starts.clear();
             return;
         }
-        let block = block.min(self.blocks.len() - 1);
-        self.reindex_from(block, anchor);
-        self.rebalance(block);
+        // From the first block touched, not from where the drain left off: the
+        // removal shifted every later block by cells the index has not seen, and
+        // the block it stopped in is not the one `anchor` names.
+        if first < self.blocks.len() {
+            self.reindex_from(first, anchor);
+            self.rebalance(first);
+        } else {
+            self.starts.truncate(self.blocks.len());
+        }
     }
 
     /// Puts `items` in at `at`, in blocks of their own.
@@ -369,7 +378,7 @@ impl<T> Column<T> {
     /// a stale start is the shape of mistake that turns into a wrong cell read
     /// rather than a panic: checked after every splice so a test says which edit
     /// broke it, in the module that broke it.
-    #[cfg(test)]
+    #[cfg(debug_assertions)]
     fn check(&self, from: &str) {
         assert_eq!(self.blocks.len(), self.starts.len(), "{from}: a block with no start");
         let mut start = 0;
@@ -448,7 +457,8 @@ impl<T> Column<T> {
                 self.blocks.insert(keep + 1, tail);
                 self.starts.insert(keep + 1, 0);
             }
-            self.reindex_from(0, 0);
+            let start = self.starts[keep];
+            self.reindex_from(keep, start);
         }
     }
 
