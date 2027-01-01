@@ -434,6 +434,98 @@ impl Default for Document {
     }
 }
 
+/// The character length of every line of `rope`, terminators excluded.
+///
+/// One walk over the rope's chunks rather than one descend per line. A line's
+/// length is asked for on every frame that draws it, so the answer is kept in a
+/// column; filling that column meant asking the rope for a line once per line,
+/// and each of those descents costs more than reading the characters it lands
+/// on. On a 200 MB file of 6.8 million lines the descents were 2.7 seconds of a
+/// 2.7 second open -- the file itself was read in a third of a second.
+///
+/// The chunks are the text already in order, so one pass over them splits out
+/// every line with a scan for the newline. What that pass cannot answer, it
+/// declines: a `\r`, a `\u{85}`, a `\u{2028}` is a line break to the rope, and
+/// a document carrying one is handed to the walk over the lines
+/// ([`line_lengths_by_line`]), which asks the rope and so cannot disagree with
+/// it. The count is checked as well, so a text the fast path split differently
+/// from the rope is never the answer.
+fn line_lengths(rope: &Rope) -> Vec<u32> {
+    // One line and nothing else -- a minified bundle, a JSON dump: there is no
+    // terminator to exclude and no walk to make, because a document with a
+    // break in it has more than one line.
+    if rope.len_lines() == 1 {
+        return vec![rope.len_chars() as u32];
+    }
+    match line_lengths_by_chunks(rope) {
+        Some(lens) if lens.len() == rope.len_lines() => lens,
+        _ => line_lengths_by_line(rope),
+    }
+}
+
+/// The walk over the rope's chunks, or `None` when the text has a break in it
+/// that is not a newline.
+///
+/// A chunk boundary does not have to fall on a line boundary, and the running
+/// length is what carries a line across one: a chunk that starts with the tail
+/// of a line adds to the length the chunk before it began.
+fn line_lengths_by_chunks(rope: &Rope) -> Option<Vec<u32>> {
+    let mut lens: Vec<u32> = Vec::with_capacity(rope.len_lines());
+    let mut current: u32 = 0;
+    for chunk in rope.chunks() {
+        // What this pass cannot answer it declines, and it declines a whole
+        // chunk rather than a line: a `\r` anywhere in one is a break to the
+        // rope whether or not it ends a line, and the three exotic breaks are
+        // all multi-byte, so an ASCII chunk cannot hold one. What is left below
+        // is a text whose breaks are newlines.
+        if chunk.contains('\r')
+            || (!chunk.is_ascii() && chunk.contains(['\u{85}', '\u{2028}', '\u{2029}']))
+        {
+            return None;
+        }
+        let bytes = chunk.as_bytes();
+        let mut start = 0usize;
+        for nl in memchr::memchr_iter(b'\n', bytes) {
+            let piece = &chunk[start..nl];
+            current += match piece.is_ascii() {
+                true => piece.len() as u32,
+                false => piece.chars().count() as u32,
+            };
+            lens.push(current);
+            current = 0;
+            start = nl + 1;
+        }
+        let piece = &chunk[start..];
+        current += match piece.is_ascii() {
+            true => piece.len() as u32,
+            false => piece.chars().count() as u32,
+        };
+    }
+    // The line the text ends in, and the empty one after a trailing newline:
+    // the count `Rope::len_lines` gives, which is what every reader of this
+    // column indexes by.
+    lens.push(current);
+    Some(lens)
+}
+
+/// The same lengths, one descend into the rope per line.
+///
+/// The slow way, and the one the rope cannot disagree with: it is what a text
+/// with a break that is not a newline falls back to.
+fn line_lengths_by_line(rope: &Rope) -> Vec<u32> {
+    (0..rope.len_lines())
+        .map(|line| {
+            // Materialised rather than borrowed: a line that spans two chunks
+            // has no `&str` in the rope, and reading it through the raw slice
+            // measured the terminators as characters -- a 970-character line
+            // followed by a CRLF came out 972 long whenever the CRLF landed on a
+            // chunk boundary.
+            let text = rope.line(line).to_string();
+            text.trim_end_matches(['\n', '\r']).chars().count() as u32
+        })
+        .collect()
+}
+
 impl Document {
     /// An empty document: one line, no content.
     pub fn new() -> Self {
@@ -448,16 +540,7 @@ impl Document {
     /// The one constructor: every field the text decides, from a rope.
     fn from_rope(rope: Rope, encoding: Encoding, eol: EolMode) -> Self {
         let lines = rope.len_lines();
-        let line_lens: Vec<u32> = (0..lines)
-            .map(|line| {
-                let slice = rope.line(line);
-                let len = match slice.as_str() {
-                    Some(text) => text.trim_end_matches(['\n', '\r']).chars().count(),
-                    None => slice.len_chars(),
-                };
-                len as u32
-            })
-            .collect();
+        let line_lens = line_lengths(&rope);
         Self {
             rope,
             styles: None,
@@ -4436,5 +4519,42 @@ mod tests {
         doc.set_read_only(false);
         doc.insert(0, "X");
         assert_eq!(doc.text(), "Xabc");
+    }
+
+    #[test]
+    fn line_lengths_agree_with_a_walk_over_the_lines() {
+        // The column is filled by one pass over the rope's chunks instead of one
+        // descend per line. The test is the walk it replaced, which asks the
+        // rope for each line and so is right by construction: every line's
+        // length, and the count of lines, against the document's own answers.
+        let mut texts = vec![
+            String::new(),
+            "a".to_string(),
+            "a\n".to_string(),
+            "a\nb".to_string(),
+            "ab\ncd\n".to_string(),
+            "héllo\nwörld\n".to_string(),
+            "a\r\nb\r\n".to_string(),
+            "\r\n\r\n".to_string(),
+            "a\rb\r\n".to_string(),
+            "one\u{85}two\u{2028}three\u{2029}four".to_string(),
+            "x".repeat(4096),
+        ];
+        // A `\r` at every offset up to a few chunk sizes, so the one that lands
+        // on a boundary is in the set: a chunk can end between the `\r` and the
+        // `\n` that make one terminator.
+        for len in 0..3000 {
+            texts.push(format!("{}\r\nsecond line\r\n", "x".repeat(len)));
+            texts.push(format!("{}\r\n", "y".repeat(len)));
+        }
+        for text in texts {
+            let rope = ropey::Rope::from_str(&text);
+            let slow = line_lengths_by_line(&rope);
+            assert_eq!(line_lengths(&rope), slow, "{text:?}");
+            let doc = Document::from_text(&text);
+            assert_eq!(doc.len_lines(), slow.len(), "{text:?}");
+            let got: Vec<u32> = (0..doc.len_lines()).map(|line| doc.line_len(line) as u32).collect();
+            assert_eq!(got, slow, "{text:?}");
+        }
     }
 }
