@@ -38,7 +38,7 @@
 
 use std::ops::Range;
 
-use nn_core::{arg_range, call_at, declarations_of};
+use nn_core::{arg_range, call_at, declarations_of, declarations_with_lines, Document};
 
 /// The signatures of the call the caret is inside, and the argument lit in the
 /// one being shown.
@@ -179,6 +179,110 @@ impl Hint {
     }
 }
 
+/// The signatures a document declares for one name, kept between keystrokes.
+///
+/// Asking a document for them costs a copy of it and a search -- 1.4 ms and
+/// 0.3 ms on fifteen megabytes -- and a hint that is open is asked on every
+/// keystroke. The answer only changes when a declaration line does, so this holds
+/// it and answers the question the cheap way: the document's line count, and the
+/// ink of each line the signatures came from. An edit moves the ink of every line
+/// it wrote and changes the count of a document whose lines moved, which is every
+/// way a declaration of the name can change or appear.
+///
+/// The one case it cannot see is a declaration typed onto a line that held none
+/// and that the document already had: the line's ink moves, but it is not one of
+/// the lines the signatures came from, so the list is one edit stale until the
+/// call changes. That is a hint, and a wrong hint for one keystroke while a
+/// declaration is being written inside a call is not worth a copy per keystroke.
+#[derive(Default)]
+pub struct Declarations {
+    /// The document the answer belongs to: two tabs can call the same name.
+    id: Option<u64>,
+    /// The name the answer was found for.
+    name: String,
+    /// The signatures, `name(params)` as they read.
+    signatures: Vec<String>,
+    /// The line each of them was found on, with that line's ink at the time.
+    read_from: Vec<(usize, u32)>,
+    /// How many lines the document had.
+    lines: usize,
+}
+
+impl Declarations {
+    /// The signatures `doc` declares for `name`, from the cache when it holds.
+    fn signatures(&mut self, doc: &Document, name: &str) -> &[String] {
+        if self.id == Some(doc.id()) && self.name == name && self.holds(doc) {
+            return &self.signatures;
+        }
+        let found = declarations_with_lines(&doc.text(), name);
+        self.id = Some(doc.id());
+        self.name = name.to_string();
+        self.signatures = found
+            .iter()
+            .map(|(_, params)| format!("{name}({params})"))
+            .collect();
+        self.read_from = found
+            .iter()
+            .map(|(line, _)| (*line, doc.line_ink(*line)))
+            .collect();
+        self.lines = doc.len_lines();
+        &self.signatures
+    }
+
+    /// Whether the document still says what it said when the answer was read.
+    fn holds(&self, doc: &Document) -> bool {
+        doc.len_lines() == self.lines
+            && self
+                .read_from
+                .iter()
+                .all(|(line, ink)| doc.line_ink(*line) == *ink)
+    }
+}
+
+/// The hint for the call the caret is inside, or `None` when there is nothing to
+/// say.
+///
+/// [`hint_at`] is the same question asked of the whole document as text; this is
+/// the one the two front-ends ask, because it does not copy the document: the
+/// call is found on the few kilobytes before the caret, and the signatures come
+/// from `memo` whenever the document still declares them.
+pub fn hint_in(doc: &Document, caret: usize, memo: &mut Declarations) -> Option<Hint> {
+    let call = call_before(doc, caret)?;
+    let signatures = memo.signatures(doc, &call.name).to_vec();
+    if signatures.is_empty() {
+        return None;
+    }
+    Some(Hint {
+        signatures,
+        chosen: 0,
+        argument: Some(call.arg),
+    })
+}
+
+/// The widths of the window the call is looked for in, narrowest first.
+///
+/// Eight kilobytes is a screenful a hundred times over: a call whose parenthesis
+/// is further back than that has an argument list nobody reads, and the wider
+/// windows are only tried when the narrow one reached the document's start
+/// instead of a statement boundary -- a caret in the middle of a long paragraph
+/// of prose, where there is no call to find and the answer must still be exact.
+const WINDOWS: [usize; 3] = [8 * 1024, 64 * 1024, 1024 * 1024];
+
+/// The call the caret is inside, found on the text before it.
+fn call_before(doc: &Document, caret: usize) -> Option<nn_core::Call> {
+    for width in WINDOWS {
+        let start = caret.saturating_sub(width);
+        let window = doc.slice(start..caret.min(doc.len_chars()));
+        let answer = call_at(&window, window.len());
+        if answer.is_some() || start == 0 {
+            return answer;
+        }
+    }
+    // A call whose parenthesis is more than a megabyte before the caret is not
+    // answered: the argument list it would describe is not one anybody reads.
+    None
+}
+
 /// The hint for the call `caret` is inside, or `None` when there is nothing to
 /// say.
 ///
@@ -207,6 +311,65 @@ pub fn hint_at(text: &str, caret: usize) -> Option<Hint> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_document_answers_the_same_hint_the_text_does() {
+        // The two entry points are one rule: what the reader sees must not
+        // depend on which one the front-end happened to call.
+        let text = concat!(
+            "fn save(path: &Path, force: bool) {}\n",
+            "save(\"a\", t",
+        );
+        let doc = Document::from_text(text);
+        let from_text = hint_at(text, text.len()).expect("a call to a declared name");
+        let mut memo = Declarations::default();
+        let from_doc = hint_in(&doc, doc.len_chars(), &mut memo).expect("the same call");
+        assert_eq!(from_doc, from_text);
+        // Nothing to say outside a call, either way.
+        assert!(hint_in(&doc, 2, &mut memo).is_none());
+        assert!(hint_at(text, 2).is_none());
+    }
+
+    #[test]
+    fn a_keystroke_in_the_arguments_reuses_the_answer_and_a_declaration_does_not() {
+        let mut doc = Document::from_text("fn save(path: &Path) {}\nsave(\"a\"\n");
+        let mut memo = Declarations::default();
+        let hint = hint_in(&doc, doc.len_chars(), &mut memo).expect("a declared call");
+        assert_eq!(hint.signature(), "save(path: &Path)");
+        // Typing inside the argument list: the signature is the one already
+        // found, and the caret's argument follows.
+        doc.insert(doc.len_chars(), "b");
+        let again = hint_in(&doc, doc.len_chars(), &mut memo).expect("still a call");
+        assert_eq!(again.signature(), "save(path: &Path)");
+        assert_eq!(again.argument, Some(0));
+        // A new parameter in the declaration is read again: the line the
+        // signature came from moved its ink.
+        let at = doc.text().find("path").expect("the parameter");
+        doc.insert(at, "second: u8, ");
+        let changed = hint_in(&doc, doc.len_chars(), &mut memo).expect("still declared");
+        assert_eq!(changed.signature(), "save(second: u8, path: &Path)");
+        // A line going in above the declaration moves every line number, which
+        // the cache sees as a different document and reads again.
+        doc.insert(0, "// a new first line\n");
+        let shifted = hint_in(&doc, doc.len_chars(), &mut memo).expect("still declared");
+        assert_eq!(shifted.signature(), "save(second: u8, path: &Path)");
+    }
+
+    #[test]
+    fn a_call_is_found_by_the_text_before_the_caret_and_a_long_argument_list_too() {
+        // The call is looked for in a window before the caret, not in a copy of
+        // the document: an argument list longer than the narrowest window is
+        // still answered, because the window grows while it reaches the start of
+        // the document instead of a statement boundary.
+        let mut text = String::from("fn wide(a: u8) {}\nwide(\n");
+        for _ in 0..20_000 {
+            text.push_str("    1,\n");
+        }
+        let doc = Document::from_text(&text);
+        let mut memo = Declarations::default();
+        let hint = hint_in(&doc, doc.len_chars() - 1, &mut memo).expect("a call with a long list");
+        assert_eq!(hint.signature(), "wide(a: u8)");
+    }
 
     /// One signature, no overloads, no highlight yet.
     fn one(signature: &str) -> Hint {

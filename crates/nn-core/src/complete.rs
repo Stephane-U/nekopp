@@ -227,7 +227,21 @@ pub fn params_of(text: &str, name: &str) -> Option<String> {
 /// declaration and a re-declaration -- is one signature to show, and a heading
 /// counting two identical lines would be worse than no heading at all.
 pub fn declarations_of(text: &str, name: &str) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
+    declarations_with_lines(text, name)
+        .into_iter()
+        .map(|(_, params)| params)
+        .collect()
+}
+
+/// Every parameter list `text` declares for `name`, with the line it was found
+/// on, in document order.
+///
+/// [`declarations_of`] is this without the lines. They are reported because a
+/// caller that keeps the answer between keystrokes -- the parameter hint -- has
+/// to know which lines to look at to tell whether the document still says the
+/// same, and finding them again would be the search this exists to avoid.
+pub fn declarations_with_lines(text: &str, name: &str) -> Vec<(usize, String)> {
+    let mut out: Vec<(usize, String)> = Vec::new();
     if name.is_empty() {
         return out;
     }
@@ -238,8 +252,12 @@ pub fn declarations_of(text: &str, name: &str) -> Vec<String> {
     // declaration is still the line it sits on -- the same `scan_line` the
     // function list uses -- so a *call* is not read as a declaration.
     let mut search = 0usize;
+    // The line `search` sits on, counted forward: the walk only ever moves on, so
+    // the newlines between two hits are counted once.
+    let mut line = 0usize;
     while let Some(found) = text[search..].find(name) {
         let at = search + found;
+        line += text[search..at].matches('\n').count();
         search = at + name.len();
         // A name inside a longer word is not this name.
         if text[..at]
@@ -261,8 +279,8 @@ pub fn declarations_of(text: &str, name: &str) -> Vec<String> {
         let Some(params) = params_after(text, line_start, name) else {
             continue;
         };
-        if !out.contains(&params) {
-            out.push(params);
+        if !out.iter().any(|(_, known)| *known == params) {
+            out.push((line, params));
         }
         // Overloads are worth showing; a hundred of them are not, and a name
         // used as a function in a thousand lines would otherwise be walked whole.

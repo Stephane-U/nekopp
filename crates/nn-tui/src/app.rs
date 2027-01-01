@@ -44,7 +44,6 @@ use nn_shared::completion::{
     CompletionMode,
 };
 use nn_shared::group::fresh_group;
-use nn_shared::hint::hint_at;
 use nn_shared::language::Language;
 use nn_shared::host::{KeepTabs, ReadScope, TabAt, TabMove};
 use nn_shared::marks::{self, Lines};
@@ -1060,6 +1059,10 @@ pub struct App {
     /// The parameter hint, which shares the signature and the lit argument with
     /// the window through `nn-shared`.
     hint: ParamHint,
+    /// The signatures the hint came from, kept between keystrokes: asking the
+    /// document again would be a copy of it, and the answer only changes when a
+    /// declaration line does.
+    declarations: nn_shared::hint::Declarations,
     settings: Settings,
     /// The chords, read out of the settings.
     ///
@@ -2074,6 +2077,7 @@ impl App {
             prompt: Prompt::new(),
             complete: Completion::new(),
             hint: ParamHint::new(),
+            declarations: nn_shared::hint::Declarations::default(),
             settings,
             keymap: Keymap::default(),
             // The usual terminal until the shell says otherwise, which it does
@@ -4119,11 +4123,16 @@ impl App {
             self.hint.close();
             return;
         }
-        let (text, caret) = {
-            let editor = &self.tabs[self.active].editor;
-            (editor.doc.text(), editor.caret())
-        };
-        match hint_at(&text, caret) {
+        // Off the document and out of the cache: this runs on every keystroke
+        // while the hint is open, and the copy was the whole file's size.
+        let App {
+            tabs,
+            active,
+            declarations,
+            ..
+        } = self;
+        let editor = &tabs[*active].editor;
+        match nn_shared::hint::hint_in(&editor.doc, editor.caret(), declarations) {
             Some(hint) => self.hint.show(hint),
             None => self.hint.close(),
         }

@@ -63,7 +63,6 @@ use nn_shared::completion::{
     vocabulary_items_of, word_items_of,
 };
 use nn_shared::group::fresh_group;
-use nn_shared::hint::hint_at;
 use nn_shared::language::Language;
 use nn_shared::host::{KeepTabs, ReadScope, TabAt, TabMove};
 use nn_shared::marks::{self, Lines};
@@ -1386,6 +1385,10 @@ struct State {
     /// Held for the life of the window: dropping it withdraws the tree from
     /// AT-SPI, which a screen reader reports as the application closing.
     a11y: accesskit_winit::Adapter,
+    /// The signatures the open hint came from, kept between keystrokes: asking
+    /// the document again is a copy of it, and the answer only changes when a
+    /// declaration line does.
+    declarations: nn_shared::hint::Declarations,
     /// The signature of the tree last sent.
     ///
     /// `None` means "send the next one whatever it says", which is what the
@@ -2965,6 +2968,7 @@ impl State {
             plugins,
             no_plugins: launch.no_plugin,
             a11y,
+            declarations: nn_shared::hint::Declarations::default(),
             a11y_signature: None,
             a11y_active: false,
             proxy,
@@ -7608,9 +7612,17 @@ impl State {
             self.param_hint.close();
             return;
         }
-        let text = self.tab().editor.doc.text();
-        let caret = self.tab().editor.caret();
-        let Some(hint) = hint_at(&text, caret) else {
+        // Off the document and out of the cache rather than out of a copy of it:
+        // this runs on every keystroke while the hint is open, and the copy was
+        // 1.4 ms of a fifteen megabyte file's letter.
+        let State {
+            tabs,
+            active,
+            declarations,
+            ..
+        } = self;
+        let editor = &tabs[*active].editor;
+        let Some(hint) = nn_shared::hint::hint_in(&editor.doc, editor.caret(), declarations) else {
             self.param_hint.close();
             return;
         };
