@@ -1,3 +1,43 @@
+npp (0.17.1-1) unstable; urgency=medium
+
+  * Folding reads the document a block of lines at a time instead of asking the
+    rope for one line at a time: the lookup alone was 341 ns a line, 191 ms for a
+    pass over 560 550 lines before a character was read. A full fold pass on a
+    15.7 MB file is 74.6 ms instead of about 700 ms, and a brace typed at the top
+    of one -- which shifts every depth below it, so the walk cannot converge --
+    went from 317 to 74.6 ms in the engine, and from 150.0 to 102.0 ms a
+    keystroke in the window against a 97.8 ms letter baseline.
+  * A line past the 64 KiB ceiling is neither folded nor highlighted, and it is
+    its own re-lex batch. The ceiling bounds what a single-line file costs -- a
+    5 MB one types at 9.0-9.3 ms a keystroke in the terminal instead of 88-99 ms,
+    and the window holds a 20 MB one in 223 MB of memory instead of the
+    gigabytes the whole line used to be shaped into -- and it fixes a bug: a
+    skipped line inside a batch left the walk believing it had converged, so
+    every line below a very long line stayed uncoloured.
+  * Both find bars ask the matcher for the matches they will show, and an ASCII
+    document's byte offsets are read as its character offsets rather than by
+    walking every character of the file to translate them: a letter typed in the
+    terminal's bar on a 5 MB file is 7.6-12.4 ms instead of 35-57 ms, and the
+    window's is 2.18 ms instead of 9.05 ms. The window's bar now says `1/10000+`
+    -- ten thousand matches held, and the plus says the file has more -- instead
+    of a total it could not step through.
+  * Saving streams the rope's own chunks into the file instead of building the
+    text and its encoded copy: a 200 MB document saves in 446-468 ms instead of
+    779-809 ms, and no longer peaks at 650 MB for the copies.
+  * The parameter hint keeps its declarations between keystrokes: looking for
+    the name dropped from 39.8 ms to 1.7 ms, and with the memo a hint is 1.3 us a
+    keystroke on a 15 MB file. The function list is re-scanned when an edit can
+    change it rather than on every letter, so typing inside a line that holds no
+    symbol costs 20 ns instead of 55 ms.
+  * A completion reads a window of the document instead of a copy of it: the
+    decision to open the popup was 6.40 ms and is 0.005 ms, and the word list was
+    147.4 ms plus a 6.4 ms copy and is 2.3 ms.
+  * The accessibility tree is a revision number rather than a deep clone of the
+    menu bar on every event batch (65-69 us became 63 ns), and no tree is built
+    at all while no screen reader is attached.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Fri, 01 Jan 2027 05:22:00 +0100
+
 npp (0.17.0-1) unstable; urgency=medium
 
   * A line holds its styles only once something colours it. Opening allocated a
