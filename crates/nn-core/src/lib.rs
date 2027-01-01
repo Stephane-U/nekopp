@@ -33,6 +33,7 @@ pub mod findinfiles;
 pub mod functionlist;
 pub mod tags;
 pub mod codepage;
+pub mod column;
 pub mod fold;
 pub mod hash;
 pub mod highlighter;

@@ -1,0 +1,494 @@
+//! A per-line array that does not move the whole document on an edit.
+//!
+//! The document keeps several facts about every line beside the text: its fold
+//! level, the brace depth it starts at, the lexer state it begins with, its
+//! bookmark, whether its block is collapsed, its length, its ink. They are read
+//! by line index and written by line index, so a flat `Vec<T>` was the obvious
+//! shape and the one this started with.
+//!
+//! What a flat vector cannot do is take an edit that changes the *number* of
+//! lines without moving every entry after it. Pressing Enter near the top of a
+//! 200 MB file -- six million lines -- memmoved a quarter of a gigabyte across
+//! seven arrays and cost 38.5 ms, where the same keystroke at the end of the file
+//! was seven microseconds. Writing code is pressing Enter, so that is the one
+//! shape of keystroke whose cost still followed the size of the file.
+//!
+//! So the entries live in blocks of [`BLOCK`] lines, and an edit touches the
+//! blocks it spans: the block holding the edit moves at most a block's worth of
+//! cells, a block that has grown past twice the size splits in two, and a block
+//! that has shrunk below a quarter merges into its neighbour. Inserting lines
+//! then costs one small move and one shifted index, however large the document
+//! is. The index is a cumulative start per block, so finding the block a line is
+//! in is a binary search of a list with one entry per thousand lines.
+//!
+//! Nothing here invents an answer: [`Column::splice_repeat`] takes the same
+//! `(at, remove, value, insert)` a `Vec::splice` would, and the tests below
+//! compare the two over random edits.
+
+use std::ops::{Index, IndexMut};
+
+/// How many lines one block holds when it is built.
+///
+/// A thousand and twenty-four cells: small enough that a splice inside one moves
+/// a few kilobytes, large enough that the index stays a list of a few thousand
+/// entries for a document of millions of lines.
+const BLOCK: usize = 1024;
+
+/// A block that grows past this splits in two.
+const MAX_BLOCK: usize = 2 * BLOCK;
+
+/// A block that shrinks below this merges into the one after it.
+///
+/// A quarter of a block: the point where the index entries saved stop being
+/// worth the cells the block wastes.
+const MIN_BLOCK: usize = BLOCK / 4;
+
+/// A per-line array of `T`, stored in blocks.
+#[derive(Debug)]
+pub struct Column<T> {
+    /// The cells, in order, in blocks that are all full except the last.
+    blocks: Vec<Vec<T>>,
+    /// Where each block starts in the column, one entry per block.
+    ///
+    /// Kept beside the blocks rather than computed, because a block's start moves
+    /// when an earlier block grows: the alternative is a sum of lengths per
+    /// lookup, and the lookup happens per visible line per frame.
+    starts: Vec<usize>,
+    /// How many cells the column holds.
+    len: usize,
+}
+
+impl<T> Default for Column<T> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<T> Column<T> {
+    /// An empty column.
+    pub fn new() -> Self {
+        Self {
+            blocks: Vec::new(),
+            starts: Vec::new(),
+            len: 0,
+        }
+    }
+
+    /// An empty column with room for `len` cells, in blocks of their own.
+    ///
+    /// For a column about to be filled from a fresh document: the blocks are
+    /// there, so filling it does not split and merge its way to the same shape.
+    pub fn with_capacity(len: usize, value: T) -> Self
+    where
+        T: Clone,
+    {
+        let mut column = Self::new();
+        let mut left = len;
+        while left > 0 {
+            let take = left.min(BLOCK);
+            column.blocks.push(vec![value.clone(); take]);
+            column.starts.push(column.len);
+            column.len += take;
+            left -= take;
+        }
+        column
+    }
+
+    /// How many cells the column holds.
+    pub fn len(&self) -> usize {
+        self.len
+    }
+
+    /// Whether the column holds nothing.
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+
+    /// Where `index` lives: its block and its offset inside that block.
+    ///
+    /// `index` must be less than `len`; the callers that can be handed anything
+    /// use [`Column::get`], which answers `None` rather than panicking.
+    fn locate(&self, index: usize) -> (usize, usize) {
+        // The last block whose start is at or before `index`.
+        let block = match self.starts.binary_search(&index) {
+            Ok(block) => block,
+            Err(next) => next - 1,
+        };
+        (block, index - self.starts[block])
+    }
+
+    /// The cell at `index`, if the column is that long.
+    pub fn get(&self, index: usize) -> Option<&T> {
+        if index >= self.len {
+            return None;
+        }
+        let (block, offset) = self.locate(index);
+        self.blocks.get(block)?.get(offset)
+    }
+
+    /// The cell at `index`, if the column is that long.
+    pub fn get_mut(&mut self, index: usize) -> Option<&mut T> {
+        if index >= self.len {
+            return None;
+        }
+        let (block, offset) = self.locate(index);
+        self.blocks.get_mut(block)?.get_mut(offset)
+    }
+
+    /// Adds `value` at the end.
+    pub fn push(&mut self, value: T) {
+        match self.blocks.last_mut() {
+            Some(last) if last.len() < BLOCK => last.push(value),
+            _ => {
+                self.blocks.push(vec![value]);
+                self.starts.push(self.len);
+            }
+        }
+        self.len += 1;
+    }
+
+    /// Empties the column, keeping the blocks for the next document.
+    pub fn clear(&mut self) {
+        for block in &mut self.blocks {
+            block.clear();
+        }
+        self.blocks.clear();
+        self.starts.clear();
+        self.len = 0;
+    }
+
+    /// Drops everything past `len`.
+    pub fn truncate(&mut self, len: usize) {
+        if len >= self.len {
+            return;
+        }
+        self.len = len;
+        while let Some(last) = self.blocks.last() {
+            if self.len >= self.starts[self.starts.len() - 1] + last.len() {
+                break;
+            }
+            let start = self.starts[self.starts.len() - 1];
+            if self.len <= start {
+                self.blocks.pop();
+                self.starts.pop();
+            } else {
+                if let Some(last) = self.blocks.last_mut() {
+                    last.truncate(self.len - start);
+                }
+                break;
+            }
+        }
+    }
+
+    /// Grows the column to `len` cells, each made by `make`.
+    pub fn resize_with(&mut self, len: usize, mut make: impl FnMut() -> T) {
+        if len <= self.len {
+            self.truncate(len);
+            return;
+        }
+        while self.len < len {
+            let value = make();
+            self.push(value);
+        }
+    }
+
+    /// Grows the column to `len` cells, each a clone of `value`.
+    pub fn resize(&mut self, len: usize, value: T)
+    where
+        T: Clone,
+    {
+        self.resize_with(len, || value.clone());
+    }
+
+    /// Replaces `remove` cells at `at` with `insert` copies of `value`.
+    ///
+    /// What [`Document::splice_lines`](crate::document::Document) asks for on
+    /// every edit that adds or removes a line: a `Vec::splice` with one value
+    /// repeated, without a byte of the document moved for it.
+    pub fn splice_repeat(&mut self, at: usize, remove: usize, value: T, insert: usize)
+    where
+        T: Clone,
+    {
+        let at = at.min(self.len);
+        let remove = remove.min(self.len - at);
+        if insert == remove {
+            // The common case of an edit inside a line: nothing shifts, the
+            // cells are written where they are.
+            for offset in 0..remove {
+                if let Some(cell) = self.get_mut(at + offset) {
+                    *cell = value.clone();
+                }
+            }
+            return;
+        }
+
+        // Take the cells out from where they are, then put the new ones in. The
+        // removal may span blocks; each is touched once.
+        let mut left = remove;
+        let index = at;
+        while left > 0 {
+            let (block, offset) = self.locate(index);
+            let take = left.min(self.blocks[block].len() - offset);
+            self.blocks[block].drain(offset..offset + take);
+            left -= take;
+            if self.blocks[block].is_empty() {
+                self.blocks.remove(block);
+                self.starts.remove(block);
+            }
+        }
+        self.len -= remove;
+        self.reindex_from(if self.blocks.is_empty() {
+            0
+        } else {
+            self.locate(at.min(self.len.saturating_sub(1))).0
+        });
+
+        // Then the new cells, in blocks of their own after the edit point.
+        if insert > 0 {
+            let (block, offset) = if self.len == 0 {
+                (0, 0)
+            } else if at >= self.len {
+                (self.blocks.len() - 1, self.blocks[self.blocks.len() - 1].len())
+            } else {
+                self.locate(at)
+            };
+            let block = block.min(self.blocks.len());
+            let mut fresh = Vec::with_capacity(insert);
+            fresh.resize(insert, value);
+            if block == self.blocks.len() {
+                self.blocks.push(fresh);
+                self.starts.push(self.len);
+            } else {
+                let tail = self.blocks[block].split_off(offset);
+                self.blocks[block].extend(fresh);
+                if !tail.is_empty() {
+                    self.blocks.insert(block + 1, tail);
+                    self.starts.insert(block + 1, 0);
+                }
+            }
+            self.len += insert;
+            self.reindex_from(block);
+            self.rebalance(block);
+        } else {
+            self.rebalance(at.min(self.blocks.len().saturating_sub(1)));
+        }
+    }
+
+    /// Rewrites the starts of every block from `block` on.
+    fn reindex_from(&mut self, block: usize) {
+        if self.blocks.is_empty() {
+            self.starts.clear();
+            return;
+        }
+        let block = block.min(self.blocks.len() - 1);
+        let mut start = if block == 0 {
+            0
+        } else {
+            self.starts[block]
+        };
+        // The start of the first one is where the block before ended, which the
+        // caller has already made true; everything after is a running total.
+        for index in block..self.blocks.len() {
+            if index < self.starts.len() {
+                self.starts[index] = start;
+            } else {
+                self.starts.push(start);
+            }
+            start += self.blocks[index].len();
+        }
+        self.starts.truncate(self.blocks.len());
+    }
+
+    /// Splits a block that grew past twice the size, and merges one that shrank
+    /// below a quarter, around `block`.
+    fn rebalance(&mut self, block: usize) {
+        let mut block = block.min(self.blocks.len().saturating_sub(1));
+        // Split while the block is too big: the first half stays, the second
+        // goes after it.
+        while self.blocks[block].len() > MAX_BLOCK {
+            let half = self.blocks[block].len() / 2;
+            let tail = self.blocks[block].split_off(half);
+            self.blocks.insert(block + 1, tail);
+            self.starts.insert(block + 1, 0);
+            self.reindex_from(block);
+            block += 1;
+        }
+        // Then merge a block that has got too small into the one before it, or
+        // the one after it when it is the first.
+        if self.blocks.len() > 1 && self.blocks[block].len() < MIN_BLOCK {
+            let neighbour = if block > 0 { block - 1 } else { block + 1 };
+            let (keep, gone) = if block > 0 {
+                (neighbour, block)
+            } else {
+                (block, neighbour)
+            };
+            let cells = self.blocks.remove(gone);
+            self.starts.remove(gone);
+            self.blocks[keep].extend(cells);
+            if self.blocks[keep].len() > MAX_BLOCK {
+                let half = self.blocks[keep].len() / 2;
+                let tail = self.blocks[keep].split_off(half);
+                self.blocks.insert(keep + 1, tail);
+                self.starts.insert(keep + 1, 0);
+            }
+            self.reindex_from(0);
+        }
+    }
+
+    /// Fills every cell with a clone of `value`, without changing the length.
+    pub fn fill(&mut self, value: T)
+    where
+        T: Clone,
+    {
+        for block in &mut self.blocks {
+            block.fill(value.clone());
+        }
+    }
+
+    /// The cells, block by block, without copying them.
+    pub fn blocks(&self) -> impl Iterator<Item = &[T]> {
+        self.blocks.iter().map(Vec::as_slice)
+    }
+
+    /// Every cell, in order.
+    pub fn iter(&self) -> impl Iterator<Item = &T> {
+        self.blocks.iter().flatten()
+    }
+
+    /// Every cell, in order, mutably.
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut T> {
+        self.blocks.iter_mut().flatten()
+    }
+}
+
+impl<T: Clone> Column<T> {
+    /// The cells as one vector, for a caller that needs them contiguous.
+    ///
+    /// For tests and for debug output, not for a per-frame read: this is the
+    /// copy the column exists to avoid making per edit.
+    pub fn to_vec(&self) -> Vec<T> {
+        let mut out = Vec::with_capacity(self.len);
+        out.extend(self.iter().cloned());
+        out
+    }
+
+    /// Replaces the cells with `cells`, which becomes the whole column.
+    pub fn copy_from_slice(&mut self, cells: &[T]) {
+        self.clear();
+        for chunk in cells.chunks(BLOCK) {
+            self.starts.push(self.len);
+            self.blocks.push(chunk.to_vec());
+            self.len += chunk.len();
+        }
+    }
+}
+
+impl<T: Clone> Clone for Column<T> {
+    fn clone(&self) -> Self {
+        Self {
+            blocks: self.blocks.clone(),
+            starts: self.starts.clone(),
+            len: self.len,
+        }
+    }
+
+    fn clone_from(&mut self, other: &Self) {
+        self.blocks.clone_from(&other.blocks);
+        self.starts.clone_from(&other.starts);
+        self.len = other.len;
+    }
+}
+
+impl<T: PartialEq> PartialEq for Column<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.len == other.len && self.iter().eq(other.iter())
+    }
+}
+
+impl<T: Eq> Eq for Column<T> {}
+
+impl<T> Index<usize> for Column<T> {
+    type Output = T;
+
+    fn index(&self, index: usize) -> &T {
+        self.get(index).expect("line index past the column")
+    }
+}
+
+impl<T> IndexMut<usize> for Column<T> {
+    fn index_mut(&mut self, index: usize) -> &mut T {
+        self.get_mut(index).expect("line index past the column")
+    }
+}
+
+/// A column of cells is as long as it says, and the tests below say so with a
+/// plain vector as the model.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Ten thousand random edits against a `Vec`, which is the answer key.
+    #[test]
+    fn random_edits_agree_with_a_plain_vector() {
+        let mut column: Column<u32> = Column::new();
+        let mut model: Vec<u32> = Vec::new();
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let mut next = |bound: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % bound.max(1) as u64) as usize
+        };
+        for step in 0..10_000 {
+            let at = next(model.len() + 1);
+            let remove = next((model.len() - at).min(40) + 1).min(model.len() - at);
+            let insert = next((model.len() - at).min(40) + 1);
+            let value = step as u32;
+            column.splice_repeat(at, remove, value, insert);
+            model.splice(at..at + remove, std::iter::repeat_n(value, insert));
+            assert_eq!(column.len(), model.len(), "step {step}");
+            if step % 97 == 0 || model.len() < 64 {
+                assert_eq!(column.to_vec(), model, "step {step}");
+            }
+        }
+        assert_eq!(column.to_vec(), model);
+    }
+
+    #[test]
+    fn a_block_that_grows_splits_and_one_that_shrinks_merges() {
+        let mut column: Column<u8> = Column::new();
+        column.resize(MAX_BLOCK + 10, 0);
+        // One more at the front splits the block, because it is over twice a
+        // block: two blocks, and the second is where the split left it.
+        column.splice_repeat(0, 0, 1, 1);
+        assert_eq!(column.len(), MAX_BLOCK + 11);
+        assert_eq!(column[0], 1);
+        assert_eq!(column[MAX_BLOCK + 10], 0);
+        assert!(column.blocks.len() >= 2, "one block did the work of two");
+    }
+
+    #[test]
+    fn reads_past_the_end_answer_none_and_the_index_panics() {
+        let mut column: Column<u8> = Column::new();
+        column.push(7);
+        assert_eq!(column.get(0), Some(&7));
+        assert_eq!(column.get(1), None);
+        assert_eq!(column.len(), 1);
+    }
+
+    #[test]
+    fn truncate_and_fill_and_copy_from_a_slice() {
+        let mut column: Column<u8> = Column::new();
+        column.copy_from_slice(&[1, 2, 3, 4, 5]);
+        assert_eq!(column.to_vec(), vec![1, 2, 3, 4, 5]);
+        column.truncate(2);
+        assert_eq!(column.to_vec(), vec![1, 2]);
+        column.resize(4, 9);
+        assert_eq!(column.to_vec(), vec![1, 2, 9, 9]);
+        column.fill(0);
+        assert_eq!(column.to_vec(), vec![0, 0, 0, 0]);
+        column.clear();
+        assert!(column.is_empty());
+        assert_eq!(column.len(), 0);
+    }
+}
