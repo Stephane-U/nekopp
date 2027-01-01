@@ -13358,6 +13358,12 @@ mod tests {
 
     #[test]
     fn a_save_keeps_the_bytes_it_replaced_when_the_mode_says_so() {
+        // Holds the lock for the whole test: a save writes the words file into
+        // whatever `XDG_CONFIG_HOME` says, and another test setting it is what
+        // made the words test read a file a save had just emptied.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let path = temp("backed.txt");
         std::fs::write(&path, "one\n").expect("write");
         let mut app = app("first\n");
@@ -14669,6 +14675,12 @@ mod tests {
 
     #[test]
     fn saving_one_view_clears_the_unsaved_mark_on_both() {
+        // Holds the lock for the whole test: a save writes the words file into
+        // whatever `XDG_CONFIG_HOME` says, and another test setting it is what
+        // made the words test read a file a save had just emptied.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let path = temp("clone-save.txt");
         std::fs::write(&path, "one\n").expect("write");
         let mut app = no_bar(App::open_from(Some(&path), Session::default(), true).expect("open"));
@@ -16907,6 +16919,12 @@ mod tests {
 
     #[test]
     fn save_as_appends_the_extension_of_the_documents_language() {
+        // Holds the lock for the whole test: a save writes the words file into
+        // whatever `XDG_CONFIG_HOME` says, and another test setting it is what
+        // made the words test read a file a save had just emptied.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let path = temp("append-extension");
         let _ = std::fs::remove_file(&path);
         let mut typed_app = app("one\n");
@@ -16936,6 +16954,12 @@ mod tests {
 
     #[test]
     fn save_as_writes_the_file_and_adopts_the_name() {
+        // Holds the lock for the whole test: a save writes the words file into
+        // whatever `XDG_CONFIG_HOME` says, and another test setting it is what
+        // made the words test read a file a save had just emptied.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let path = temp("save-as.txt");
         let _ = std::fs::remove_file(&path);
         let mut app = app("one\n");
@@ -16991,6 +17015,12 @@ mod tests {
 
     #[test]
     fn saving_under_a_new_name_changes_the_language_with_it() {
+        // Holds the lock for the whole test: a save writes the words file into
+        // whatever `XDG_CONFIG_HOME` says, and another test setting it is what
+        // made the words test read a file a save had just emptied.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let path = temp("language.json");
         let _ = std::fs::remove_file(&path);
         let mut app = app("fn main() {}\n");
@@ -17338,6 +17368,12 @@ mod tests {
 
     #[test]
     fn save_all_asks_when_the_row_is_ticked() {
+        // Holds the lock for the whole test: a save writes the words file into
+        // whatever `XDG_CONFIG_HOME` says, and another test setting it is what
+        // made the words test read a file a save had just emptied.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let path = temp("save-all-asked.txt");
         std::fs::write(&path, "one\n").expect("write");
         let mut app = no_bar(App::open_from(Some(&path), Session::default(), true).expect("open"));
@@ -17374,6 +17410,12 @@ mod tests {
 
     #[test]
     fn save_all_writes_every_named_tab_and_counts_them() {
+        // Holds the lock for the whole test: a save writes the words file into
+        // whatever `XDG_CONFIG_HOME` says, and another test setting it is what
+        // made the words test read a file a save had just emptied.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let first = temp("save-all-first.txt");
         let second = temp("save-all-second.txt");
         std::fs::write(&first, "one\n").expect("write");
@@ -18915,6 +18957,12 @@ mod tests {
 
     #[test]
     fn a_cancelled_save_as_closes_nothing_and_forgets_the_close() {
+        // Holds the lock for the whole test: a save writes the words file into
+        // whatever `XDG_CONFIG_HOME` says, and another test setting it is what
+        // made the words test read a file a save had just emptied.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let mut app = app("plain\n");
         app.handle(Key::Char('!'));
         app.run(Action::CloseTab);
@@ -19742,6 +19790,12 @@ mod tests {
 
     #[test]
     fn a_saved_line_reads_green_and_an_undo_of_it_reads_pale_blue() {
+        // Holds the lock for the whole test: a save writes the words file into
+        // whatever `XDG_CONFIG_HOME` says, and another test setting it is what
+        // made the words test read a file a save had just emptied.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let path = temp("change-history.txt");
         std::fs::write(&path, "one\ntwo\n").expect("write");
         let mut app = no_bar(App::open_from(Some(&path), Session::default(), true).expect("open"));
@@ -20358,6 +20412,12 @@ mod tests {
 
     #[test]
     fn the_two_session_rows_write_and_read_one_file() {
+        // Holds the lock for the whole test: a save writes the words file into
+        // whatever `XDG_CONFIG_HOME` says, and another test setting it is what
+        // made the words test read a file a save had just emptied.
+        let _guard = SETTINGS_LOCK
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let first = temp("session-one.txt");
         let second = temp("session-two.txt");
         std::fs::write(&first, "one\n").expect("the first file");
