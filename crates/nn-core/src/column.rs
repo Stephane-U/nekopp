@@ -209,22 +209,49 @@ impl<T> Column<T> {
     where
         T: Clone,
     {
+        if insert == 0 {
+            self.remove_range(at, remove);
+            return;
+        }
+        self.splice_range(at, remove, vec![value; insert]);
+    }
+
+    /// Replaces `remove` cells at `at` with `items`.
+    ///
+    /// The general form, for the style index: an edit can carry a different
+    /// chunk of styling onto each line it recreates.
+    pub fn splice_range(&mut self, at: usize, remove: usize, items: Vec<T>)
+    where
+        T: Clone,
+    {
         let at = at.min(self.len);
         let remove = remove.min(self.len - at);
-        if insert == remove {
-            // The common case of an edit inside a line: nothing shifts, the
-            // cells are written where they are.
-            for offset in 0..remove {
+        // The common case of an edit inside a line: nothing shifts, the cells are
+        // written where they are.
+        if remove == items.len() && remove > 0 {
+            let mut offset = 0;
+            for item in items {
                 if let Some(cell) = self.get_mut(at + offset) {
-                    *cell = value.clone();
+                    *cell = item;
                 }
+                offset += 1;
             }
             return;
         }
+        self.remove_range(at, remove);
+        if !items.is_empty() {
+            self.insert_items(at, items);
+        }
+    }
 
-        // Take the cells out from where they are, then put the new ones in. The
-        // removal may span blocks; each is touched once.
-        let mut left = remove;
+    /// Takes `remove` cells out at `at`, moving no cell outside the blocks the
+    /// range touches.
+    fn remove_range(&mut self, at: usize, remove: usize) {
+        let at = at.min(self.len);
+        let mut left = remove.min(self.len - at);
+        if left == 0 {
+            return;
+        }
         let index = at;
         while left > 0 {
             let (block, offset) = self.locate(index);
@@ -236,42 +263,85 @@ impl<T> Column<T> {
                 self.starts.remove(block);
             }
         }
-        self.len -= remove;
+        self.len -= remove.min(self.len - at);
         self.reindex_from(if self.blocks.is_empty() {
             0
         } else {
             self.locate(at.min(self.len.saturating_sub(1))).0
         });
+        if !self.blocks.is_empty() {
+            self.rebalance(at.min(self.blocks.len() - 1));
+        }
+    }
 
-        // Then the new cells, in blocks of their own after the edit point.
-        if insert > 0 {
-            let (block, offset) = if self.len == 0 {
-                (0, 0)
-            } else if at >= self.len {
-                (self.blocks.len() - 1, self.blocks[self.blocks.len() - 1].len())
-            } else {
-                self.locate(at)
-            };
-            let block = block.min(self.blocks.len());
-            let mut fresh = Vec::with_capacity(insert);
-            fresh.resize(insert, value);
-            if block == self.blocks.len() {
-                self.blocks.push(fresh);
+    /// Puts `items` in at `at`, in blocks of their own.
+    fn insert_items(&mut self, at: usize, items: Vec<T>)
+    where
+        T: Clone,
+    {
+        let at = at.min(self.len);
+        let inserted = items.len();
+        let mut items = items;
+        if self.blocks.is_empty() {
+            // Nothing to split: the cells become the column, a block at a time.
+            for chunk in items.chunks(BLOCK).map(<[T]>::to_vec) {
                 self.starts.push(self.len);
+                self.len += chunk.len();
+                self.blocks.push(chunk);
+            }
+            self.reindex_from(0);
+            return;
+        }
+        let (block, offset) = if at >= self.len {
+            let last = self.blocks.len() - 1;
+            (last, self.blocks[last].len())
+        } else {
+            self.locate(at)
+        };
+        if offset == 0 && block < self.blocks.len() {
+            // At a block boundary: the cells go in as blocks of their own.
+            let mut fresh: Vec<Vec<T>> = Vec::new();
+            if items.len() <= BLOCK {
+                fresh.push(items);
             } else {
-                let tail = self.blocks[block].split_off(offset);
-                self.blocks[block].extend(fresh);
-                if !tail.is_empty() {
-                    self.blocks.insert(block + 1, tail);
-                    self.starts.insert(block + 1, 0);
+                let mut rest = items.len();
+                while rest > 0 {
+                    let take = rest.min(BLOCK);
+                    rest -= take;
+                    fresh.push(items.drain(..take).collect());
                 }
             }
-            self.len += insert;
+            let count = fresh.len();
+            for (offset, cells) in fresh.into_iter().enumerate() {
+                self.starts.insert(block + offset, 0);
+                self.blocks.insert(block + offset, cells);
+            }
+            self.len += inserted;
             self.reindex_from(block);
-            self.rebalance(block);
-        } else {
-            self.rebalance(at.min(self.blocks.len().saturating_sub(1)));
+            self.rebalance(block.min(count.saturating_sub(1)));
+            return;
         }
+        // Inside a block: split it where the cells go, and leave the tail as the
+        // block after them.
+        let tail = self.blocks[block].split_off(offset);
+        if items.len() <= BLOCK {
+            self.blocks[block].extend(items);
+        } else {
+            let mut rest = items.len();
+            while rest > 0 {
+                let take = rest.min(BLOCK);
+                rest -= take;
+                self.blocks.push(items.drain(..take).collect());
+                self.starts.push(0);
+            }
+        }
+        if !tail.is_empty() {
+            self.blocks.insert(block + 1, tail);
+            self.starts.insert(block + 1, 0);
+        }
+        self.len += inserted;
+        self.reindex_from(block);
+        self.rebalance(block);
     }
 
     /// Rewrites the starts of every block from `block` on.
