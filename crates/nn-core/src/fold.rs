@@ -71,20 +71,13 @@ impl BraceFolder {
         if lines == 0 || count == 0 {
             return;
         }
-        let mut line = start.min(lines - 1);
+        let line = start.min(lines - 1);
         let end = line.saturating_add(count).min(lines);
-        let mut depth = doc.fold_depth(line);
-        while line < end {
-            let (level, end_depth) = self.scan_line(doc, line, depth);
-            doc.set_fold_level(line, level);
-            doc.set_fold_depth(line, depth);
-            depth = end_depth;
-            line += 1;
-        }
+        let depth = self.walk(doc, line, end, false);
         // The depth this walk ended at belongs to the line after the range, so
         // the page that follows starts where this one stopped.
-        if line < lines {
-            doc.set_fold_depth(line, depth);
+        if end < lines {
+            doc.set_fold_depth(end, depth);
         }
     }
 
@@ -96,30 +89,75 @@ impl BraceFolder {
         if lines == 0 {
             return;
         }
-        let mut line = start.min(lines - 1);
-        let mut depth = doc.fold_depth(line);
+        self.walk(doc, start.min(lines - 1), lines, converge);
+    }
 
-        while line < lines {
-            let (level, end_depth) = self.scan_line(doc, line, depth);
-            let converged = converge
-                && line > start
-                && doc.fold_depth(line) == depth
-                && doc.fold_level(line) == level;
-            doc.set_fold_level(line, level);
-            doc.set_fold_depth(line, depth);
-            depth = end_depth;
-            if converged {
-                break;
+    /// Reads `start..end` a block of lines at a time, writing each line's level
+    /// and the depth it starts at, and answers the depth the walk ended at.
+    ///
+    /// A block, not a line: the rope answers a line lookup with a walk of its own
+    /// tree, which measured 341 ns a line on a fifteen megabyte file -- 191 ms
+    /// for a pass over every line, before a single character was read. The lines
+    /// of a block come out of one slice of the rope for the price of the copy.
+    ///
+    /// The two bounds on the block pull against each other: enough lines that the
+    /// per-block lookups disappear, few enough bytes that a file of very long
+    /// lines does not copy a megabyte to read one of them.
+    fn walk(&self, doc: &mut Document, start: usize, end: usize, converge: bool) -> FoldLevel {
+        const BLOCK_LINES: usize = 4096;
+        const BLOCK_BYTES: usize = 256 * 1024;
+
+        let mut depth = doc.fold_depth(start);
+        let mut line = start;
+        let mut block = String::new();
+        while line < end {
+            let mut block_end = line;
+            let mut bytes = 0usize;
+            while block_end < end
+                && block_end - line < BLOCK_LINES
+                && (block_end == line || bytes < BLOCK_BYTES)
+            {
+                bytes += doc.line_len(block_end) + 1;
+                block_end += 1;
             }
-            line += 1;
+            doc.copy_lines(line, block_end, &mut block);
+            let mut index = line;
+            let mut rest: &str = &block;
+            while index < block_end {
+                // The line's terminator comes with it, as it did when the scan
+                // read the line from the rope: a newline is white space to both
+                // readers, and leaving it out would move the ceiling by one.
+                let (text, tail) = match rest.split_once('\n') {
+                    Some((text, tail)) => (&rest[..text.len() + 1], tail),
+                    None => (rest, ""),
+                };
+                let (level, end_depth) = self.scan_line(doc, index, text, depth);
+                let converged = converge
+                    && index > start
+                    && doc.fold_depth(index) == depth
+                    && doc.fold_level(index) == level;
+                doc.set_fold_level(index, level);
+                doc.set_fold_depth(index, depth);
+                depth = end_depth;
+                if converged {
+                    return depth;
+                }
+                rest = tail;
+                index += 1;
+            }
+            line = block_end;
         }
+        depth
     }
 
     /// The fold level of `line` and the depth the next line starts at.
+    ///
+    /// `text` is the line as the walk read it, terminator included.
     fn scan_line(
         &self,
         doc: &Document,
         line: usize,
+        text: &str,
         start_depth: FoldLevel,
     ) -> (FoldLevel, FoldLevel) {
         let styles = doc.line_styles(line);
@@ -134,22 +172,45 @@ impl BraceFolder {
         // document. A brace past the ceiling is not counted, so a block opened
         // there is not folded; nobody reads a line that long, and the fold it
         // would have made is thousands of columns off the screen.
-        let readable = doc.line_chars(line).take(MAX_LINE_CHARS);
-        for (i, ch) in readable.enumerate() {
-            if !ch.is_whitespace() {
-                blank = false;
+        //
+        // An ASCII line is read as bytes: the characters of a line that arrived
+        // as a `&str` are its bytes, and the decode back to `char` was most of
+        // what a line cost this walk.
+        if text.is_ascii() {
+            for (i, &byte) in text.as_bytes().iter().take(MAX_LINE_CHARS).enumerate() {
+                if !byte.is_ascii_whitespace() {
+                    blank = false;
+                }
+                let style = styles.get(i).copied().unwrap_or(style::DEFAULT);
+                if style == style::STRING || style == style::COMMENT {
+                    continue;
+                }
+                if first_code.is_none() && !byte.is_ascii_whitespace() {
+                    first_code = Some(char::from(byte));
+                }
+                match byte {
+                    b'{' => depth = depth.saturating_add(1),
+                    b'}' => depth = depth.saturating_sub(1),
+                    _ => {}
+                }
             }
-            let style = styles.get(i).copied().unwrap_or(style::DEFAULT);
-            if style == style::STRING || style == style::COMMENT {
-                continue;
-            }
-            if first_code.is_none() && !ch.is_whitespace() {
-                first_code = Some(ch);
-            }
-            match ch {
-                '{' => depth = depth.saturating_add(1),
-                '}' => depth = depth.saturating_sub(1),
-                _ => {}
+        } else {
+            for (i, ch) in text.chars().take(MAX_LINE_CHARS).enumerate() {
+                if !ch.is_whitespace() {
+                    blank = false;
+                }
+                let style = styles.get(i).copied().unwrap_or(style::DEFAULT);
+                if style == style::STRING || style == style::COMMENT {
+                    continue;
+                }
+                if first_code.is_none() && !ch.is_whitespace() {
+                    first_code = Some(ch);
+                }
+                match ch {
+                    '{' => depth = depth.saturating_add(1),
+                    '}' => depth = depth.saturating_sub(1),
+                    _ => {}
+                }
             }
         }
 
@@ -670,6 +731,42 @@ mod tests {
     fn a_closing_line_sits_at_the_outer_level() {
         let doc = folded("a {\nb\n}\n");
         assert_eq!(depth_of(doc.fold_level(2)), 0);
+    }
+
+    #[test]
+    fn a_fold_that_spans_a_block_boundary_holds_its_depth_across_it() {
+        // The walk reads the document a block of lines at a time, and the lines
+        // either side of where one block ends are the ones a mistake in the
+        // block's text would move. A block boundary is not a line boundary: the
+        // depth runs through it.
+        let text = format!("{{\n{}}}\n", "x\n".repeat(4096));
+        let doc = folded(&text);
+        assert!(is_fold_header(doc.fold_level(0)));
+        for line in [1usize, 4095, 4096] {
+            assert_eq!(
+                depth_of(doc.fold_level(line)),
+                1,
+                "line {line} of {}",
+                doc.len_lines()
+            );
+        }
+        // The closing line sits at the outer level, on the far side of the same
+        // boundary: it is 4096 that ends the first block, not the last line.
+        assert_eq!(depth_of(doc.fold_level(4097)), 0);
+    }
+
+    #[test]
+    fn a_block_of_lines_the_rope_holds_in_many_pieces_still_folds() {
+        // A block stops at a quarter of a megabyte however few lines that is, so
+        // a file of very long lines is read a line at a time: the depth has to
+        // run through those blocks the same way.
+        let long = "x".repeat(200 * 1024);
+        let text = format!("{{\n{long}\n{long}\n{long}\n}}\n");
+        let doc = folded(&text);
+        assert!(is_fold_header(doc.fold_level(0)));
+        assert_eq!(depth_of(doc.fold_level(2)), 1);
+        assert_eq!(depth_of(doc.fold_level(3)), 1);
+        assert_eq!(depth_of(doc.fold_level(4)), 0);
     }
 
     #[test]
