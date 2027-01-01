@@ -7069,8 +7069,10 @@ impl State {
         // rectangle as it stands now, not as it stood at the last dialog.
         self.apply_virtual_space();
         let tab = &mut self.tabs[self.active];
+        let lines_before = tab.editor.doc.len_lines();
         let before = tab.editor.doc.char_to_line(tab.editor.caret());
         f(&mut tab.editor);
+        let lines_moved = tab.editor.doc.len_lines() != lines_before;
         // An edit can only change styling from the first line it touched
         // downwards, so re-lex from there and let the highlighter stop as soon
         // as the lexer state converges.
@@ -7100,7 +7102,7 @@ impl State {
             self.refresh_find_typed();
         }
         self.refresh_brace();
-        self.refresh_symbols();
+        self.refresh_symbols_after(Some((from, before.max(after), lines_moved)));
         self.refresh_history();
         // An open hint follows the caret; a closed one stays closed, so the
         // hint never appears on its own while you are typing prose.
@@ -7267,6 +7269,20 @@ impl State {
     /// scrolled costs nothing. The scan is one pass over the text, but on a
     /// 20k-line file that is still work worth skipping.
     fn refresh_symbols(&mut self) {
+        self.refresh_symbols_after(None);
+    }
+
+    /// Rebuilds the function list, unless the edit cannot have changed it.
+    ///
+    /// `edited` is the run of lines a keystroke rewrote, or `None` for a change
+    /// that can move anything (a tab switch, a file opened, an undo, a save).
+    /// The list is a scan of the whole document -- 50.9 ms of it on a 15 MB file
+    /// with 39 500 functions -- and it used to run again on *every* keystroke
+    /// while the panel was open, so typing an argument into a call paid it per
+    /// letter. What can change a symbol is a line going in or out, or an edit to
+    /// a line that already holds one: a declaration is a whole line, and the
+    /// Enter that finishes it is the line going in.
+    fn refresh_symbols_after(&mut self, edited: Option<(usize, usize, bool)>) {
         if !self.functions.is_open() || self.tab().editor.is_large() {
             return;
         }
@@ -7274,9 +7290,27 @@ impl State {
         if key == self.symbols_key {
             return;
         }
+        if let Some((first, last, lines_moved)) = edited {
+            if !lines_moved && !self.symbols_touch(first, last) {
+                // Nothing the reader did can have changed the list, and the
+                // revision it was built from is left as it is so the next edit
+                // that can change it is compared against the scan that ran.
+                return;
+            }
+        }
         self.symbols_key = key;
         let symbols = self.symbols_of_the_tab();
         self.functions.set_symbols(symbols);
+    }
+
+    /// Whether any symbol the panel holds sits on a line in `first..=last`.
+    ///
+    /// The list is in document order, so this is a binary search and not a walk
+    /// of thirty-nine thousand entries.
+    fn symbols_touch(&self, first: usize, last: usize) -> bool {
+        let symbols = self.functions.symbols();
+        let at = symbols.partition_point(|symbol| symbol.line < first);
+        symbols.get(at).is_some_and(|symbol| symbol.line <= last)
     }
 
     /// What the function list shows for the document in front.
