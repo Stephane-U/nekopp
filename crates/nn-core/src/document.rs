@@ -245,6 +245,14 @@ impl TextSnapshot {
     }
 }
 
+/// The style index: one slot a line, a slot either holding the line's styles or
+/// saying nothing has coloured it.
+///
+/// Named because it is spelled twice -- the field and the vector an edit carries
+/// across itself -- and because a reader meeting `Arc<Column<Option<Arc<[Style]>>>>`
+/// where a type should be is owed the name of the thing.
+type StyleIndex = Column<Option<Arc<[Style]>>>;
+
 /// What an edit must not lose: the styles either side of it.
 ///
 /// Built by [`Document::take_styles`] before the text moves and put back by
@@ -287,7 +295,14 @@ pub struct Document {
     /// opens with one slot per line rather than a byte per character -- it used
     /// to open with 200 MB of `STYLE_DEFAULT`, one allocation per line, to say
     /// nothing at all.
-    styles: Arc<Column<Option<Arc<[Style]>>>>,
+    ///
+    /// The index itself is born with the first style anything writes, so a
+    /// document nobody has coloured -- every file past the large-file gate, and
+    /// every file before the frame that shows it -- keeps no index at all rather
+    /// than a slot a line saying `None`. At 6.8 million lines a slot is 16 bytes
+    /// and the slots are 109 MB; the twin pane shares the index an `Arc` at a
+    /// time, so the allocation is one per document, not one per view.
+    styles: Option<Arc<StyleIndex>>,
     fold_levels: Column<FoldLevel>,
     markers: Column<Marker>,
     lex_states: Column<u8>,
@@ -448,7 +463,7 @@ impl Document {
             .collect();
         Self {
             rope,
-            styles: Arc::new(Column::with_capacity(lines, None)),
+            styles: None,
             ink: Column::with_capacity(lines, 0),
             fold_levels: Column::with_capacity(lines, FOLD_LEVEL_BASE),
             markers: Column::with_capacity(lines, 0),
@@ -948,7 +963,7 @@ impl Document {
         let line_lens: Vec<u32> = (0..self.rope.len_lines())
             .map(|line| self.line_range(line).len() as u32)
             .collect();
-        self.styles = Arc::new(Column::with_capacity(line_lens.len(), None));
+        self.styles = None;
         self.ink = Column::with_capacity(line_lens.len(), 0);
         self.line_lens = Column::from_vec(line_lens);
         self.wrap_cache.clear();
@@ -976,9 +991,9 @@ impl Document {
         // The whole index is shared, not copied: a swap of one `Arc`. A write
         // in either pane copies it once, and only the first write after a mirror
         // pays that.
-        self.styles = Arc::clone(&other.styles);
+        self.styles = other.styles.clone();
         self.ink.clone_from(&other.ink);
-        debug_assert_eq!(self.styles.len(), self.rope.len_lines());
+        debug_assert_eq!(self.style_lines(), self.rope.len_lines());
         self.lex_states.clone_from(&other.lex_states);
         self.fold_levels.clone_from(&other.fold_levels);
         self.fold_depths.clone_from(&other.fold_depths);
@@ -1166,7 +1181,13 @@ impl Document {
         // change are the lines the document already has, and a keystroke should
         // not copy a coloured line to find out that it is keeping it.
         let old: Vec<Option<Arc<[Style]>>> = (start_line..=end_line)
-            .map(|line| self.styles.get(line).cloned().flatten())
+            .map(|line| {
+                self.styles
+                    .as_ref()
+                    .and_then(|column| column.get(line))
+                    .cloned()
+                    .flatten()
+            })
             .collect();
         let tail_len = old
             .last()
@@ -1237,11 +1258,17 @@ impl Document {
                 *fresh.last_mut().expect("the edit made a line") = Some(Arc::from(dst));
             }
         }
-        // The lines the edit replaced lose their old chunks; the fresh ones take
-        // their place, and `splice` moves the rest of the index.
-        let end = (start_line + old.len()).min(self.styles.len());
-        Arc::make_mut(&mut self.styles).splice_range(start_line, end - start_line, fresh);
-        debug_assert_eq!(self.styles.len(), self.rope.len_lines());
+        // The lines the edit replaced lose their old chunks, the fresh ones take
+        // their place, and `splice` moves the rest of the index. An index that was
+        // never written holds nothing but `None`s, and the lines this edit made
+        // are `None`s too: there is nothing to splice, so a document nobody has
+        // coloured never grows one, and an Enter in it pays for no index at all.
+        let lines_now = self.rope.len_lines();
+        if let Some(column) = self.styles.as_mut() {
+            let end = (start_line + old.len()).min(column.len());
+            Arc::make_mut(column).splice_range(start_line, end - start_line, fresh);
+            debug_assert_eq!(column.len(), lines_now);
+        }
         for line in start_line..start_line + lines {
             self.ink_moved(line);
         }
@@ -1256,7 +1283,10 @@ impl Document {
     /// stops copying it per keystroke, and only the line being coloured is copied.
     fn styles_mut(&mut self, line: usize) -> Option<&mut [Style]> {
         let len = self.line_len(line);
-        let chunk = Arc::make_mut(&mut self.styles).get_mut(line)?;
+        if self.styles.is_none() {
+            self.styles = Some(Arc::new(Column::with_capacity(self.rope.len_lines(), None)));
+        }
+        let chunk = Arc::make_mut(self.styles.as_mut()?).get_mut(line)?;
         if chunk.is_none() {
             // The first write to a line that had no styles of its own: it gets
             // its own, one byte per character, from here on.
@@ -1277,9 +1307,8 @@ impl Document {
         }
         let line = self.rope.char_to_line(char_idx);
         let column = char_idx - self.rope.line_to_char(line);
-        self.styles
-            .get(line)
-            .and_then(|styles| styles.as_deref())
+        self.style_slot(line)
+            .flatten()
             .and_then(|styles| styles.get(column))
             .copied()
             .unwrap_or(STYLE_DEFAULT)
@@ -1291,19 +1320,21 @@ impl Document {
             return;
         }
         let line = self.rope.char_to_line(char_idx);
+        // Asked before the store is grown: a write of the style the character
+        // already has is not a change, and it must not be the thing that builds
+        // an index a slot a line for a document nothing has coloured.
+        if self.style_at(char_idx) == style {
+            return;
+        }
         let column = char_idx - self.rope.line_to_char(line);
-        let changed = self
+        if let Some(slot) = self
             .styles_mut(line)
             .and_then(|styles| styles.get_mut(column))
-            .is_some_and(|slot| {
-                let moved = *slot != style;
-                *slot = style;
-                moved
-            });
-        if changed {
-            self.revision = self.revision.wrapping_add(1);
-            self.ink_moved(line);
+        {
+            *slot = style;
         }
+        self.revision = self.revision.wrapping_add(1);
+        self.ink_moved(line);
     }
 
     /// Sets the style of every character in `range`.
@@ -1314,12 +1345,18 @@ impl Document {
         if start >= end {
             return;
         }
+        // Filling with the style everything already has is not a change, and it
+        // must not build the index to find that out.
+        if style == STYLE_DEFAULT && self.styles.is_none() {
+            return;
+        }
         // One line at a time: the store is per line, and a range that spans
         // several of them is filled line by line. The range counts characters
         // and a line's styles stop where its terminator starts, so each line is
         // clipped to its own characters rather than to the range's length.
         let mut line = self.rope.char_to_line(start);
-        while self.styles.get(line).is_some() {
+        let lines = self.rope.len_lines();
+        while line < lines {
             let line_start = self.rope.line_to_char(line);
             let Some(styles) = self.styles_mut(line) else {
                 break;
@@ -1345,7 +1382,7 @@ impl Document {
 
     /// The styles of `line`'s characters, excluding its terminator.
     pub fn line_styles(&self, line: usize) -> &[Style] {
-        match self.styles.get(line) {
+        match self.style_slot(line) {
             Some(Some(styles)) => styles,
             Some(None) => &PLAIN_STYLES[..self.line_len(line).min(PLAIN_STYLES.len())],
             None => &[],
@@ -1355,7 +1392,7 @@ impl Document {
     /// The styles of a range inside one line, for a drawer that draws a window
     /// of it.
     pub fn style_slice(&self, line: usize, range: Range<usize>) -> &[Style] {
-        let Some(slot) = self.styles.get(line) else {
+        let Some(slot) = self.style_slot(line) else {
             return &[];
         };
         let len = match slot {
@@ -1373,20 +1410,52 @@ impl Document {
         }
     }
 
+    /// The style slot of `line`: what it holds, `None` for a line nothing has
+    /// coloured, or `None` from the function for a line that does not exist.
+    ///
+    /// An index that has never been written is the middle case for every line
+    /// the document has, which is the point of it being absent: a reader asks
+    /// the same question of a document with no index and of one whose index is
+    /// all `None`s, and gets the same answer.
+    fn style_slot(&self, line: usize) -> Option<Option<&[Style]>> {
+        match self.styles.as_ref() {
+            Some(column) => match column.get(line) {
+                Some(Some(styles)) => Some(Some(styles)),
+                Some(None) => Some(None),
+                None => None,
+            },
+            None if line < self.rope.len_lines() => Some(None),
+            None => None,
+        }
+    }
+
+    /// How many line slots the style index holds, allocated or not.
+    fn style_lines(&self) -> usize {
+        self.styles
+            .as_ref()
+            .map_or_else(|| self.rope.len_lines(), |column| column.len())
+    }
+
     /// Replaces the styles of `line`'s characters.
     ///
     /// Extra styles are ignored and missing ones leave the tail unstyled, so a
     /// lexer that is off by one cannot corrupt the document.
     pub fn set_line_styles(&mut self, line: usize, styles: &[Style]) {
+        // Compared against what the line already says, and before the store is
+        // grown: a lexer asked to colour a document past the large-file gate with
+        // the defaults it already has must not be the reason an index a slot a
+        // line exists.
+        let current = self.line_styles(line);
+        let n = current.len().min(styles.len());
+        if n == 0 || current[..n] == styles[..n] {
+            return;
+        }
         let Some(slot) = self.styles_mut(line) else {
             return;
         };
-        let n = slot.len().min(styles.len());
-        if n > 0 && slot[..n] != styles[..n] {
-            slot[..n].copy_from_slice(&styles[..n]);
-            self.revision = self.revision.wrapping_add(1);
-            self.ink_moved(line);
-        }
+        slot[..n].copy_from_slice(&styles[..n]);
+        self.revision = self.revision.wrapping_add(1);
+        self.ink_moved(line);
     }
 
     /// The whole style array, indexed by character.
@@ -1396,7 +1465,15 @@ impl Document {
     /// [`Document::style_slice`], which is a borrow rather than a copy.
     pub fn styles(&self) -> Vec<Style> {
         let mut out = Vec::with_capacity(self.rope.len_chars());
-        for (line, styles) in self.styles.iter().enumerate() {
+        let Some(column) = self.styles.as_ref() else {
+            // Nothing was ever coloured: the whole array is the lines' own
+            // lengths, terminators excluded, which is what the loop below adds
+            // up a line at a time.
+            let total: usize = (0..self.rope.len_lines()).map(|line| self.line_len(line)).sum();
+            out.resize(total, STYLE_DEFAULT);
+            return out;
+        };
+        for (line, styles) in column.iter().enumerate() {
             match styles {
                 Some(styles) => out.extend_from_slice(styles),
                 None => out.resize(out.len() + self.line_len(line), STYLE_DEFAULT),
@@ -3492,6 +3569,10 @@ mod tests {
         // a window of the default rather than a byte per character: a 200 MB file
         // used to open with 200 MB of `STYLE_DEFAULT` to say nothing at all.
         let doc = Document::from_text("abcde\n\nxyz\n");
+        // Not a slot a line either: a document nobody has coloured holds no
+        // index at all, so an Enter in a 200 MB file neither allocates one nor
+        // splices it -- 109 MB of `None`s it used to hold.
+        assert!(doc.styles.is_none(), "an uncoloured document grew an index");
         // A line with characters answers with a style per character, all default,
         // so `.last()` still says "a character, unstyled" rather than "no line".
         assert_eq!(doc.line_styles(0), &[0, 0, 0, 0, 0]);
@@ -3505,10 +3586,19 @@ mod tests {
         // styles and nothing beside them.
         assert_eq!(doc.style_slice(2, 1..3), &[0, 0]);
         assert_eq!(doc.styles(), vec![0; 8]);
+        // An edit that adds a line leaves it absent: the lines it made are
+        // unstyled, which is what no index already says.
+        let mut spliced = Document::from_text("abcde\n\nxyz\n");
+        spliced.insert(5, "\n");
+        spliced.insert(0, "q");
+        assert!(spliced.styles.is_none(), "an edit grew an index");
+        assert_eq!(spliced.line_styles(0), &[0, 0, 0, 0, 0, 0]);
         // Colouring one character gives that line a store of its own, and the
-        // bytes either side of it stay default.
+        // bytes either side of it stay default. It also gives the document its
+        // index, one `None` a line.
         let mut doc = doc;
         doc.set_style_at(1, 3);
+        assert!(doc.styles.is_some(), "the first colour wrote no index");
         assert_eq!(doc.line_styles(0), &[0, 3, 0, 0, 0]);
         assert_eq!(doc.line_styles(2), &[0, 0, 0]);
     }
