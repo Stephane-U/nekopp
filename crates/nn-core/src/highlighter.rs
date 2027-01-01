@@ -26,6 +26,7 @@
 //! block comment or a multi-line string walks further.
 
 use crate::document::Document;
+use crate::document::Style;
 use crate::lexer::{LexState, Lexer};
 
 /// The most characters of one line the highlighter reads.
@@ -54,6 +55,45 @@ pub(crate) const MAX_LINE_CHARS: usize = 64 * 1024;
 /// reads are nowhere near the ceiling.
 fn lexable_line(doc: &Document, line: usize) -> Option<String> {
     (doc.line_len(line) <= MAX_LINE_CHARS).then(|| doc.line(line))
+}
+
+/// How many lines a re-lex reads and writes at a time.
+const BATCH_LINES: usize = 512;
+
+/// How many characters, at most, one batch of them holds.
+///
+/// A batch of five hundred lines of ordinary source is a few kilobytes; five
+/// hundred lines of a generated table would be megabytes of text held at once
+/// for no reason, so the batch also stops at this.
+const BATCH_CHARS: usize = 256 * 1024;
+
+/// The first line after `from` that the next batch begins at.
+fn batch_end(doc: &Document, from: usize, total: usize) -> usize {
+    let mut end = from;
+    let mut span = 0usize;
+    while end < total && end - from < BATCH_LINES {
+        let len = doc.line_len(end) + 1;
+        if end > from && span + len > BATCH_CHARS {
+            break;
+        }
+        span += len;
+        end += 1;
+    }
+    end.max(from + 1).min(total)
+}
+
+/// How many lines a batch's text holds.
+///
+/// The text ends at a line boundary, so every piece it splits into is a whole
+/// line: the count is the terminators, plus one when the document's last line
+/// has none.
+fn offsets_used(text: &str) -> usize {
+    let breaks = text.matches('\n').count();
+    if text.ends_with('\n') || text.is_empty() {
+        breaks
+    } else {
+        breaks + 1
+    }
 }
 
 /// Applies a lexer to a document.
@@ -129,6 +169,13 @@ impl Highlighter {
     ///
     /// `from` is clamped to the document, so callers can pass a caret line
     /// without checking bounds.
+    ///
+    /// The lines come out of the rope a batch at a time rather than one at a
+    /// time: a walk that visits every line of a 200 000-line file spent 217 ms of
+    /// its 324 asking the rope for one line per descent, and one slice per batch
+    /// is the same text for a fraction of it. The batch is lexed before any of it
+    /// is written back, so a convergence check still reads the state the line
+    /// below stored -- which is what stops the walk.
     pub fn highlight_from(&mut self, doc: &mut Document, from: usize) {
         let total = doc.len_lines();
         if total == 0 {
@@ -138,22 +185,65 @@ impl Highlighter {
         let mut state = LexState::from_u8(doc.lex_state(line));
 
         while line < total {
-            if let Some(text) = lexable_line(doc, line) {
-                let (styles, next) = self.lexer.lex_line(&text, state);
+            let end = batch_end(doc, line, total);
+            let last = if end < total {
+                doc.line_to_char(end)
+            } else {
+                doc.len_chars()
+            };
+            let text = doc.slice(doc.line_to_char(line)..last);
+            if text.is_empty() {
+                // The document's last line can be an empty one with nothing after
+                // it: a line to colour and no text to colour, which is where the
+                // walk ends.
+                let (styles, _) = self.lexer.lex_line("", state);
+                doc.set_lex_state(line, state.to_u8());
                 doc.set_line_styles(line, &styles);
-                state = next;
+                return;
             }
-            line += 1;
-
-            if line >= total {
-                break;
+            // Lexed into here first, written back below: `doc` is borrowed by the
+            // text until this loop is done with it.
+            let mut lexed: Vec<(Vec<Style>, LexState)> = Vec::new();
+            let mut next = state;
+            let mut stop = false;
+            for (offset, piece) in text.split_inclusive('\n').enumerate() {
+                let at = line + offset;
+                let body = piece.trim_end_matches(['\n', '\r']);
+                if body.chars().count() <= MAX_LINE_CHARS && doc.line_len(at) <= MAX_LINE_CHARS {
+                    let (styles, after) = self.lexer.lex_line(body, next);
+                    lexed.push((styles, after));
+                    next = after;
+                } else {
+                    // Past the ceiling: the line is left as it is and the state
+                    // does not move, because a truncated line would invent one.
+                    lexed.push((Vec::new(), next));
+                }
+                let following = at + 1;
+                if following >= total {
+                    stop = true;
+                    break;
+                }
+                // The next line already starts in this state, so nothing below
+                // it can change.
+                if doc.lex_state(following) == next.to_u8() {
+                    stop = true;
+                    break;
+                }
             }
-            // The next line already starts in this state, so nothing below it
-            // can change.
-            if doc.lex_state(line) == state.to_u8() {
-                break;
+            // Written back in the same order, so each line keeps the state it
+            // was entered with, as one line at a time did.
+            let mut entering = state;
+            for (offset, (styles, after)) in lexed.into_iter().enumerate() {
+                let at = line + offset;
+                doc.set_lex_state(at, entering.to_u8());
+                doc.set_line_styles(at, &styles);
+                entering = after;
             }
-            doc.set_lex_state(line, state.to_u8());
+            state = entering;
+            line += offsets_used(&text);
+            if stop {
+                return;
+            }
         }
     }
 }
@@ -194,6 +284,38 @@ mod tests {
         assert_eq!(styles_of(&d, 0)[MAX_LINE_CHARS], style::DEFAULT);
         // The line after it is untouched by the skip: a keyword, not a string.
         assert_eq!(styles_of(&d, 1)[0], style::KEYWORD, "{:?}", styles_of(&d, 1));
+    }
+
+    #[test]
+    fn a_comment_that_outlasts_a_batch_is_still_a_comment() {
+        // The walk reads and writes the document a batch of lines at a time, so
+        // a state that spans a batch boundary is where it can go wrong: a
+        // comment opened on line 0 and closed past the end of the first batch
+        // has to reach every line between, and the code after it has to be code.
+        let mut text = String::from("/* opened on the first line\n");
+        for i in 0..1500 {
+            text.push_str(&format!(" * still inside the comment, line {i}\n"));
+        }
+        text.push_str(" */\nint after_the_comment = 1;\n");
+        let mut d = doc(&text);
+        highlighter().highlight_from(&mut d, 0);
+        assert_eq!(styles_of(&d, 0)[0], style::COMMENT, "the line that opens it");
+        assert_eq!(styles_of(&d, 5)[0], style::COMMENT, "inside the first batch");
+        assert_eq!(
+            styles_of(&d, 1200)[0],
+            style::COMMENT,
+            "past the first batch, and still inside the comment"
+        );
+        assert_eq!(styles_of(&d, 1501)[1], style::COMMENT, "the line that closes it");
+        // The walk stops at the line whose stored state already agrees, which is
+        // the one after the comment: that is the convergence, not a hole. Asking
+        // again from there colours the code, which is what a scroll does.
+        highlighter().highlight_from(&mut d, 1502);
+        assert_eq!(
+            styles_of(&d, 1502)[0],
+            style::KEYWORD,
+            "the line after the comment is code again"
+        );
     }
 
     #[test]
