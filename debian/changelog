@@ -1,3 +1,28 @@
+npp (0.17.5-1) unstable; urgency=medium
+
+  * The smart highlight's window was four screens counted in lines: a few
+    thousand characters of ordinary text, and sixty million of a file whose
+    lines are five hundred thousand. Every keystroke that changed the word read
+    all of it, in both front-ends, to light occurrences that a hundred-cell row
+    cannot show. It stops at 128 KiB from its top now -- four screens of a very
+    wide terminal with room to spare -- so an ordinary document's window is
+    unchanged, which a test pins.
+  * In the terminal a key on a 15 MB file of 500 000 character lines is 2.6 ms
+    from the key to the first byte the terminal answers, where it was 19.2; on
+    10 MB of 50 000 character lines 3.8 instead of 8.7; on ordinary lines it is
+    0.8 ms either way. In the window a keystroke on the 15 MB file costs 71.4 ms
+    of CPU instead of 87.5, the same sixteen milliseconds given back.
+  * Measured and deliberately not changed: the plugin bridge already copies a
+    document once per event rather than once per plugin, only while a plugin is
+    running, only for a document inside its own ceiling, and only for the twenty
+    discrete events -- none per keystroke. A revision-keyed delta protocol would
+    replace a two-millisecond copy on a tab switch with a large amount of code.
+  * The lane run's records are under `planning/legacy-run/`, named in
+    `.gitignore` because a shell script and a `.txt` brief are not working notes
+    by suffix.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Fri, 01 Jan 2027 19:15:00 +0100
+
 npp (0.17.4-1) unstable; urgency=medium
 
   * Filling the line-length column asked the rope for a line once per line: on a
