@@ -1342,9 +1342,17 @@ mod tests {
     /// A server over a fresh folder holding the fixture plugin.
     ///
     /// The folder is this test's own, so nothing here depends on what the
-    /// machine running the tests happens to have installed.
+    /// machine running the tests happens to have installed -- and the process
+    /// is in its name because a second build of this tree is a second process:
+    /// while a deb was being packaged from one, a plain `cargo test` in another
+    /// shell removed the folder between this test's write and its read, and
+    /// `list_plugins` answered "No plugins are installed" for a plugin it had
+    /// just been handed.
     fn server_with_plugins(name: &str, enabled: &[&str]) -> (Server, PathBuf) {
-        let dir = std::env::temp_dir().join(format!("npp-mcp-server-{name}"));
+        let dir = std::env::temp_dir().join(format!(
+            "npp-mcp-server-{name}-{}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("npp_test.wasm"), nn_core::plugin::fixture::module()).unwrap();
