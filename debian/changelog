@@ -1,3 +1,29 @@
+npp (0.17.2-1) unstable; urgency=medium
+
+  * The document's per-line state -- seven arrays and a style index, an entry a
+    line -- lives in blocks of a thousand and twenty-four lines with a cumulative
+    start per block, so a keystroke that changes the number of lines no longer
+    shifts every entry after it. Enter at the top of a 200 MB file (6 815 511
+    lines) is 0.80 ms instead of 38.5 ms, at the top of a 15 MB one 0.057 ms
+    instead of 2.089 ms, and in the middle of the 200 MB one 0.354 ms instead of
+    18.7 ms. A letter still costs 3-23 us anywhere in either file.
+  * In the terminal, a keypress on the 200 MB file takes 0.62 ms from the key to
+    the last byte that comes back, where it took 20.8 ms, and Enter takes 1.58 ms.
+    The window on the same file peaks at 630 MB of memory, unchanged, and a
+    keystroke in it costs the frame it draws rather than any work on the
+    document.
+  * Four bugs in the index came out of the conversion, the last of them only in a
+    release build, where a removal that took the tail of a block reindexed from
+    the block it stopped in and left every start after it one block short. The
+    invariant that the blocks and the index spell the same answer is checked in
+    any build with debug assertions, which is what named the blocks involved.
+  * The test suite is clean twenty runs in a row: the words test failed about once
+    in eight because a neighbouring test saved a document while it held the
+    configuration path, and the ten tests that save a document now take the same
+    lock it does.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Fri, 01 Jan 2027 11:42:00 +0100
+
 npp (0.17.1-1) unstable; urgency=medium
 
   * Folding reads the document a block of lines at a time instead of asking the
