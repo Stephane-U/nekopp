@@ -181,6 +181,15 @@ pub struct MenuBar {
     /// order: its positions are the plugin indices the rows carry.
     plugins: Vec<PluginMenu>,
     shaped: bool,
+    /// Bumped whenever a title or a label changes.
+    ///
+    /// The accessibility tree describes the bar, and asking whether it still
+    /// does by hashing every label -- some eight hundred strings -- was a clone
+    /// of the whole tree per batch of events. A number answers the same question
+    /// as long as every path that rewrites the text goes through `bump`, which
+    /// is also the flag the shaper reads: a path that forgot would draw stale
+    /// labels rather than go unnoticed.
+    revision: u64,
 }
 
 /// Padding either side of a top-level title.
@@ -424,6 +433,7 @@ impl MenuBar {
             button_glyphs: Vec::new(),
             plugins: Vec::new(),
             shaped: false,
+            revision: 0,
         };
         bar.refresh_shortcuts();
         bar
@@ -446,7 +456,7 @@ impl MenuBar {
         // it.
         self.char_width *= metrics.line_height / self.metrics.line_height;
         self.metrics = metrics;
-        self.shaped = false;
+        self.bump();
         self.titles.clear();
         self.title_widths.clear();
         self.shaped_rows.clear();
@@ -514,7 +524,7 @@ impl MenuBar {
         for menu in &mut self.menus {
             set_shortcuts(keymap, plugins, &mut menu.items);
         }
-        self.shaped = false;
+        self.bump();
     }
 
     /// Replaces the recent file list shown in the File menu.
@@ -645,6 +655,22 @@ impl MenuBar {
                 items: row_items(&menu.items),
             })
             .collect()
+    }
+
+    /// Says the bar's text changed: it must be reshaped, and the tree that
+    /// describes it no longer holds.
+    fn bump(&mut self) {
+        self.shaped = false;
+        self.revision = self.revision.wrapping_add(1);
+    }
+
+    /// How many times the bar's titles or labels have been rewritten.
+    ///
+    /// The accessibility signature hashes this instead of the labels: a menu
+    /// change and a new recent file both alter the tree without touching the
+    /// document, and a number says so without copying the tree to find out.
+    pub fn revision(&self) -> u64 {
+        self.revision
     }
 
     /// The height of the bar itself.
@@ -1704,6 +1730,40 @@ mod tests {
             8.0,
             Keymap::default(),
         )
+    }
+
+    #[test]
+    fn a_rewritten_label_moves_the_revision_and_a_no_op_does_not() {
+        // The accessibility signature holds this number instead of the labels
+        // themselves, so a path that rewrites a label without bumping it would
+        // leave a reader describing a menu that is no longer on screen. Every
+        // way in is tried here, and the no-ops too: a bump on a set that
+        // changed nothing is a tree pushed to a reader for nothing.
+        let mut bar = bar();
+        let start = bar.revision();
+        bar.set_recent(&["/home/stef/a.txt".to_string()], false);
+        let recent = bar.revision();
+        assert_ne!(recent, start, "a new recent file");
+        bar.set_recent(&["/home/stef/a.txt".to_string()], false);
+        assert_eq!(bar.revision(), recent, "the same list twice");
+        bar.set_macros(&["A macro".to_string()]);
+        let macro_rows = bar.revision();
+        assert_ne!(macro_rows, recent, "a saved macro");
+        bar.set_macros(&["A macro".to_string()]);
+        assert_eq!(bar.revision(), macro_rows, "the same macro twice");
+        bar.set_languages(&["Mine".to_string()], &[], &[]);
+        let languages = bar.revision();
+        assert_ne!(languages, macro_rows, "a user-defined language");
+        bar.set_catalog(None);
+        let catalog = bar.revision();
+        assert_ne!(catalog, languages, "the language the bar is written in");
+        // The keymap is the shortcut column: the same one says nothing, a
+        // different one rewrites it.
+        bar.set_keymap(Keymap::default());
+        assert_eq!(bar.revision(), catalog, "the same keymap twice");
+        // A density change reshapes every label, and the tree with them.
+        bar.set_metrics(Metrics::new(16.0, 21.0));
+        assert_ne!(bar.revision(), catalog, "a new display density");
     }
 
     #[test]

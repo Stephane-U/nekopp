@@ -1391,6 +1391,14 @@ struct State {
     /// `None` means "send the next one whatever it says", which is what the
     /// initial-tree request and a reactivation both need.
     a11y_signature: Option<u64>,
+    /// Whether a screen reader has asked for the tree and not gone away since.
+    ///
+    /// The adapter answers `update_if_active` by dropping the update when
+    /// nothing is listening, but building the update copies the menu tree and
+    /// the first 64 KiB of the document first: this says so before that work
+    /// starts. Kept here rather than asked of the adapter because accesskit
+    /// offers no such question.
+    a11y_active: bool,
     /// Where a file dialog's answer is delivered from its thread.
     proxy: EventLoopProxy<UserEvent>,
     /// True while a portal dialog is open.
@@ -2958,6 +2966,7 @@ impl State {
             no_plugins: launch.no_plugin,
             a11y,
             a11y_signature: None,
+            a11y_active: false,
             proxy,
             portal_pending: false,
             server: None,
@@ -6592,16 +6601,11 @@ impl State {
         editor.caret_line().hash(&mut hasher);
         self.status.text().hash(&mut hasher);
         self.playground.is_active().hash(&mut hasher);
-        // The menu is hashed by its labels rather than by a counter: a language
+        // The menu is hashed by a counter rather than by its labels: a language
         // change and a new recent file both alter the tree without touching the
-        // document.
-        for menu in self.menu.rows() {
-            menu.title.hash(&mut hasher);
-            for item in &menu.items {
-                item.label.hash(&mut hasher);
-                item.shortcut.hash(&mut hasher);
-            }
-        }
+        // document, and the bar bumps this whenever it rewrites its text. Hashing
+        // the labels themselves meant cloning the whole tree per batch.
+        self.menu.revision().hash(&mut hasher);
         hasher.finish()
     }
 
@@ -6611,18 +6615,17 @@ impl State {
         if self.a11y_signature == Some(signature) {
             return;
         }
-        let snapshot = self.a11y_snapshot();
-        let mut sent = false;
-        self.a11y.update_if_active(|| {
-            sent = true;
-            nn_app::a11y::tree(&snapshot)
-        });
-        // Only remember the signature when the update actually went out. An
-        // inactive adapter drops it, and recording it anyway would leave the
-        // tree stale for the whole time the screen reader was off.
-        if sent {
+        // Nothing is listening. The signature is recorded anyway: it says the
+        // tree this batch would have described, and a reader that activates
+        // later asks for a fresh one (`InitialTreeRequested` clears it) rather
+        // than being handed a stale one.
+        if !self.a11y_active {
             self.a11y_signature = Some(signature);
+            return;
         }
+        let snapshot = self.a11y_snapshot();
+        self.a11y.update_if_active(|| nn_app::a11y::tree(&snapshot));
+        self.a11y_signature = Some(signature);
     }
 
     /// Runs a command that came from the accessibility tree.
@@ -17618,6 +17621,7 @@ impl ApplicationHandler<UserEvent> for App {
             accesskit_winit::WindowEvent::InitialTreeRequested => {
                 // The adapter has no tree yet, so the signature check would
                 // suppress the very update that is being asked for.
+                state.a11y_active = true;
                 state.a11y_signature = None;
                 state.sync_a11y();
             }
@@ -17631,6 +17635,7 @@ impl ApplicationHandler<UserEvent> for App {
                 // The next activation asks for a fresh tree, and the signature
                 // from before the screen reader went away says nothing about
                 // whether the document has changed since.
+                state.a11y_active = false;
                 state.a11y_signature = None;
             }
         }
