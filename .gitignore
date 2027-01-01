@@ -35,6 +35,12 @@
 # from outside is the owner's to keep and not the tree's to record.
 /report_*.md
 
+# The lane run of December 2026, kept as a record: four shell scripts, five lane
+# briefs and the logs they wrote. Working notes are `*.md` and the rule above
+# covers them; a shell script and a brief are not, and they are not source
+# either -- nothing here is built, tested or packaged.
+/planning/legacy-run/
+
 # What `packaging/archive-release.sh` copies down before a release is touched:
 # the body, the metadata and the asset bytes, tens of megabytes per version.
 # It is a local backup, not source -- and a `*.md` rule does not reach the
