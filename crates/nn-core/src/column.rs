@@ -237,12 +237,10 @@ impl<T> Column<T> {
         // The common case of an edit inside a line: nothing shifts, the cells are
         // written where they are.
         if remove == items.len() && remove > 0 {
-            let mut offset = 0;
-            for item in items {
+            for (offset, item) in items.into_iter().enumerate() {
                 if let Some(cell) = self.get_mut(at + offset) {
                     *cell = item;
                 }
-                offset += 1;
             }
             return;
         }
