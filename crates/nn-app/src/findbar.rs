@@ -75,6 +75,17 @@ pub const MAX_HISTORY: usize = nn_shared::history::MAX;
 /// How many of them the open list shows at once.
 const VISIBLE_HISTORY: usize = 8;
 
+/// How many matches the bar collects before it stops.
+///
+/// One letter in a five megabyte file of prose matches 106 142 times, and the
+/// ranges for the hundred thousand the bar can never step to were the larger
+/// half of a keystroke typed in it. The count in the corner is there to say
+/// whether to keep typing, not to number every hit, so it reports the list it
+/// has and a `+` when the file held more.
+///
+/// The terminal's bar bound is the same number for the same reason.
+const MAX_MATCHES: usize = 10_000;
+
 /// One of the settings in the bar's option row, drawn as a chip.
 ///
 /// A chip carries a mark rather than a word. Notepad++ writes these out as
@@ -567,8 +578,13 @@ pub struct FindBar {
     /// changes when the dialog is closed -- and both front-ends ask the same
     /// question of it.
     words: nn_core::WordChars,
-    /// Every match in the document, in order.
+    /// Every match the bar collected, in order.
+    ///
+    /// At most [`MAX_MATCHES`] of them: see the count label for what the bar
+    /// says when the document held more.
     pub matches: Vec<Range<usize>>,
+    /// Whether the last scan stopped at the cap with matches still unfound.
+    capped: bool,
     /// Index into `matches` of the match the caret is on.
     pub current: Option<usize>,
     /// A compile error, shown in place of the match count.
@@ -660,6 +676,7 @@ impl FindBar {
             options: SearchOptions::default(),
             words: nn_core::WordChars::default(),
             matches: Vec::new(),
+            capped: false,
             current: None,
             error: None,
             count_deferred: false,
@@ -1011,11 +1028,17 @@ impl FindBar {
             }
         }
         let Some(search) = &self.compiled else {
+            self.capped = false;
             self.matches.clear();
             self.current = None;
             return;
         };
-        self.matches = search.find_all(doc);
+        // Asked for what the bar can show, not for the whole file: the matches
+        // past the cap are ones the reader can never step to, and building
+        // their ranges was most of the cost of a keystroke in a bar whose
+        // count exists to answer "is this word even here".
+        self.matches = search.find_all_capped(doc, MAX_MATCHES);
+        self.capped = self.matches.len() == MAX_MATCHES;
         if let Some(range) = within {
             self.matches
                 .retain(|m| m.start >= range.start && m.end <= range.end);
@@ -1034,6 +1057,7 @@ impl FindBar {
     /// pattern stays compiled, so the Enter that asks for the count outright
     /// does not pay for it twice.
     pub fn clear_matches(&mut self) {
+        self.capped = false;
         self.matches.clear();
         self.current = None;
     }
@@ -1512,7 +1536,14 @@ impl FindBar {
             return self.tr("no match").to_string();
         }
         let n = self.current.map_or(0, |i| i + 1);
-        format!("{n}/{}", self.matches.len())
+        // A `+` rather than a silent number: the list stopped at the cap, so
+        // the bar says the count it has and that there are more, instead of a
+        // total it did not collect and cannot step through.
+        if self.capped {
+            format!("{n}/{}+", self.matches.len())
+        } else {
+            format!("{n}/{}", self.matches.len())
+        }
     }
 
     /// The clickable rectangles, in window coordinates.
@@ -2130,6 +2161,28 @@ mod tests {
         assert_eq!(bar.count_label(), "");
         let doc = doc("ab ab ab");
         bar.refresh_within(&doc, None);
+        assert_eq!(bar.count_label(), "1/3");
+    }
+
+    #[test]
+    fn a_count_past_the_cap_says_it_stopped_rather_than_numbering_what_it_did_not_collect() {
+        // One letter in a big file matches more times than the bar could ever
+        // step to, and the ranges for the rest were most of the cost of the
+        // keystroke. The list stops at the cap, and the corner says so instead
+        // of printing a total the reader cannot walk.
+        let mut short_lived = vec!["a"; MAX_MATCHES + 500].join(" ");
+        short_lived.push('\n');
+        let big = doc(&short_lived);
+        let mut bar = bar();
+        bar.open_find();
+        bar.insert_char('a');
+        bar.refresh_within(&big, None);
+        assert_eq!(bar.matches.len(), MAX_MATCHES);
+        assert_eq!(bar.count_label(), format!("1/{MAX_MATCHES}+"));
+        // Under the cap, a plain number still.
+        let small = doc("a a a");
+        bar.refresh_within(&small, None);
+        assert_eq!(bar.matches.len(), 3);
         assert_eq!(bar.count_label(), "1/3");
     }
 
