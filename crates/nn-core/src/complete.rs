@@ -228,13 +228,53 @@ pub fn params_of(text: &str, name: &str) -> Option<String> {
 /// counting two identical lines would be worse than no heading at all.
 pub fn declarations_of(text: &str, name: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for function in functions(text).into_iter().filter(|f| f.name == name) {
-        if !out.contains(&function.params) {
-            out.push(function.params);
+    if name.is_empty() {
+        return out;
+    }
+    // The name is looked for, not every declaration in the file: a hint asks
+    // this about one name while the reader is typing an argument, and walking
+    // and parsing every line of a fifteen megabyte document to answer took
+    // 39.8 ms per keystroke. What decides whether an occurrence is a
+    // declaration is still the line it sits on -- the same `scan_line` the
+    // function list uses -- so a *call* is not read as a declaration.
+    let mut search = 0usize;
+    while let Some(found) = text[search..].find(name) {
+        let at = search + found;
+        search = at + name.len();
+        // A name inside a longer word is not this name.
+        if text[..at]
+            .chars()
+            .next_back()
+            .is_some_and(|ch| ch.is_alphanumeric() || ch == '_')
+        {
+            continue;
+        }
+        let line_start = text[..at].rfind('\n').map_or(0, |i| i + 1);
+        let line_end = text[at..].find('\n').map_or(text.len(), |i| at + i);
+        let body = text[line_start..line_end].trim_end_matches('\r');
+        let Some(symbol) = symbols::scan_line(body, 0) else {
+            continue;
+        };
+        if symbol.kind != Kind::Function || symbol.name != name {
+            continue;
+        }
+        let Some(params) = params_after(text, line_start, name) else {
+            continue;
+        };
+        if !out.contains(&params) {
+            out.push(params);
+        }
+        // Overloads are worth showing; a hundred of them are not, and a name
+        // used as a function in a thousand lines would otherwise be walked whole.
+        if out.len() >= MAX_OVERLOADS {
+            break;
         }
     }
     out
 }
+
+/// The most parameter lists one name is answered with.
+const MAX_OVERLOADS: usize = 8;
 
 /// The parameter list that follows `name` on the line starting at `from`.
 fn params_after(text: &str, from: usize, name: &str) -> Option<String> {
