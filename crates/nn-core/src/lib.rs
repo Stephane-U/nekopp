@@ -34,6 +34,7 @@ pub mod functionlist;
 pub mod tags;
 pub mod codepage;
 pub mod column;
+
 pub mod fold;
 pub mod hash;
 pub mod highlighter;
@@ -57,6 +58,7 @@ pub mod recorder;
 pub mod redact;
 pub mod replace;
 pub mod run;
+pub mod styles;
 pub mod search;
 pub mod selection;
 pub mod stylers;

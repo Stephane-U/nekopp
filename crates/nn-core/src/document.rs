@@ -35,6 +35,7 @@ use unicode_linebreak::linebreaks;
 
 use crate::column::Column;
 use crate::encoding::Encoding;
+use crate::styles::StyleIndex;
 use crate::eol::EolMode;
 use crate::word::WordChars;
 
@@ -245,14 +246,6 @@ impl TextSnapshot {
     }
 }
 
-/// The style index: one slot a line, a slot either holding the line's styles or
-/// saying nothing has coloured it.
-///
-/// Named because it is spelled twice -- the field and the vector an edit carries
-/// across itself -- and because a reader meeting `Arc<Column<Option<Arc<[Style]>>>>`
-/// where a type should be is owed the name of the thing.
-type StyleIndex = Column<Option<Arc<[Style]>>>;
-
 /// What an edit must not lose: the styles either side of it.
 ///
 /// Built by [`Document::take_styles`] before the text moves and put back by
@@ -302,6 +295,10 @@ pub struct Document {
     /// than a slot a line saying `None`. At 6.8 million lines a slot is 16 bytes
     /// and the slots are 109 MB; the twin pane shares the index an `Arc` at a
     /// time, so the allocation is one per document, not one per view.
+    ///
+    /// And it holds runs of lines rather than a slot a line: a page coloured out
+    /// of a 200 MB file is 578 KB of slots, not 109 MB with the rest saying
+    /// `None`. [`StyleIndex`] is where that lives.
     styles: Option<Arc<StyleIndex>>,
     fold_levels: Column<FoldLevel>,
     markers: Column<Marker>,
@@ -993,7 +990,7 @@ impl Document {
         // pays that.
         self.styles = other.styles.clone();
         self.ink.clone_from(&other.ink);
-        debug_assert_eq!(self.style_lines(), self.rope.len_lines());
+
         self.lex_states.clone_from(&other.lex_states);
         self.fold_levels.clone_from(&other.fold_levels);
         self.fold_depths.clone_from(&other.fold_depths);
@@ -1263,11 +1260,8 @@ impl Document {
         // never written holds nothing but `None`s, and the lines this edit made
         // are `None`s too: there is nothing to splice, so a document nobody has
         // coloured never grows one, and an Enter in it pays for no index at all.
-        let lines_now = self.rope.len_lines();
-        if let Some(column) = self.styles.as_mut() {
-            let end = (start_line + old.len()).min(column.len());
-            Arc::make_mut(column).splice_range(start_line, end - start_line, fresh);
-            debug_assert_eq!(column.len(), lines_now);
+        if let Some(index) = self.styles.as_mut() {
+            Arc::make_mut(index).splice_range(start_line, old.len(), fresh);
         }
         for line in start_line..start_line + lines {
             self.ink_moved(line);
@@ -1284,9 +1278,9 @@ impl Document {
     fn styles_mut(&mut self, line: usize) -> Option<&mut [Style]> {
         let len = self.line_len(line);
         if self.styles.is_none() {
-            self.styles = Some(Arc::new(Column::with_capacity(self.rope.len_lines(), None)));
+            self.styles = Some(Arc::new(StyleIndex::new()));
         }
-        let chunk = Arc::make_mut(self.styles.as_mut()?).get_mut(line)?;
+        let chunk = Arc::make_mut(self.styles.as_mut()?).get_mut(line);
         if chunk.is_none() {
             // The first write to a line that had no styles of its own: it gets
             // its own, one byte per character, from here on.
@@ -1413,27 +1407,20 @@ impl Document {
     /// The style slot of `line`: what it holds, `None` for a line nothing has
     /// coloured, or `None` from the function for a line that does not exist.
     ///
-    /// An index that has never been written is the middle case for every line
-    /// the document has, which is the point of it being absent: a reader asks
-    /// the same question of a document with no index and of one whose index is
-    /// all `None`s, and gets the same answer.
+    /// Whether the line exists is the rope's answer and not the index's: the
+    /// index holds runs of lines, so a line with no slot is the ordinary case --
+    /// a line nothing has coloured -- and only the rope knows where the document
+    /// ends.
     fn style_slot(&self, line: usize) -> Option<Option<&[Style]>> {
-        match self.styles.as_ref() {
-            Some(column) => match column.get(line) {
-                Some(Some(styles)) => Some(Some(styles)),
-                Some(None) => Some(None),
-                None => None,
-            },
-            None if line < self.rope.len_lines() => Some(None),
-            None => None,
+        if line >= self.rope.len_lines() {
+            return None;
         }
-    }
-
-    /// How many line slots the style index holds, allocated or not.
-    fn style_lines(&self) -> usize {
-        self.styles
-            .as_ref()
-            .map_or_else(|| self.rope.len_lines(), |column| column.len())
+        Some(
+            self.styles
+                .as_ref()
+                .and_then(|index| index.get(line))
+                .and_then(|slot| slot.as_deref()),
+        )
     }
 
     /// Replaces the styles of `line`'s characters.
@@ -1465,18 +1452,30 @@ impl Document {
     /// [`Document::style_slice`], which is a borrow rather than a copy.
     pub fn styles(&self) -> Vec<Style> {
         let mut out = Vec::with_capacity(self.rope.len_chars());
-        let Some(column) = self.styles.as_ref() else {
-            // Nothing was ever coloured: the whole array is the lines' own
-            // lengths, terminators excluded, which is what the loop below adds
-            // up a line at a time.
-            let total: usize = (0..self.rope.len_lines()).map(|line| self.line_len(line)).sum();
-            out.resize(total, STYLE_DEFAULT);
-            return out;
-        };
-        for (line, styles) in column.iter().enumerate() {
-            match styles {
-                Some(styles) => out.extend_from_slice(styles),
-                None => out.resize(out.len() + self.line_len(line), STYLE_DEFAULT),
+        let lines = self.rope.len_lines();
+        // A line's styles are its own characters and no terminator, so the whole
+        // array is a sum of line lengths and not the length of the text.
+        let mut line = 0;
+        let mut next_run = self.styles.as_ref().map(|index| index.runs_in_order());
+        while line < lines {
+            let run = next_run.as_mut().and_then(Iterator::next);
+            // The lines between runs: unstyled, terminators excluded.
+            while line < lines && run.as_ref().is_none_or(|(start, _)| line < *start) {
+                out.resize(out.len() + self.line_len(line), STYLE_DEFAULT);
+                line += 1;
+            }
+            let Some((_, slots)) = run else {
+                continue;
+            };
+            for slot in slots {
+                if line >= lines {
+                    break;
+                }
+                match slot {
+                    Some(styles) => out.extend_from_slice(styles),
+                    None => out.resize(out.len() + self.line_len(line), STYLE_DEFAULT),
+                }
+                line += 1;
             }
         }
         out
