@@ -1,3 +1,28 @@
+npp (0.17.4-1) unstable; urgency=medium
+
+  * Filling the line-length column asked the rope for a line once per line: on a
+    200 MB file of 6 815 511 lines that was 6.8 million descents, 2.7 seconds of
+    a 2.7 second open, each costing more than reading the characters it landed
+    on. One walk over the rope's chunks now splits out every line with a scan
+    for the newline, counting ASCII pieces by their length and decoding only the
+    pieces with a high byte in them.
+  * Opening a 200 MB file and waiting for the app to sit idle is 1.2 s in the
+    window instead of 5.7, and 0.8 s in the terminal instead of 3.3; the engine's
+    own open of that file is 509 ms instead of 2 745, and of a 15 MB one 39 ms
+    instead of 200. Resident memory is unchanged, 500 MB for the window and 345
+    for the terminal: this pass moves work, not bytes.
+  * A line that spans two rope chunks was measured with its terminator, so a
+    970-character line followed by a CRLF read as 972 and wrapping and caret
+    placement saw two characters that were not on the line. The new test walks
+    6 011 texts, a CR at every offset up to 3 000 included, and compares every
+    line's length and the count of lines against the walk it replaced.
+  * The version is named once per reader and checked: `packaging/check-version.sh`
+    reads the workspace version, the lockfile's own entry, `debian/changelog` and
+    the README, and names the one that disagrees -- which the front page's 0.17.1
+    and a lockfile left at 0.17.2 both needed.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Fri, 01 Jan 2027 18:20:03 +0100
+
 npp (0.17.3-1) unstable; urgency=medium
 
   * The style index is born with the first style anything writes and absent until
