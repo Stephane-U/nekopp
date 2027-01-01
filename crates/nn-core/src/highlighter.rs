@@ -29,7 +29,7 @@ use crate::document::Document;
 use crate::document::Style;
 use crate::lexer::{LexState, Lexer};
 
-/// The most characters of one line the highlighter reads.
+/// The most characters of one line the highlighter reads, and the folder too.
 ///
 /// A line is the unit a lexer works in, and its cost is the line's length: a
 /// `Vec<char>` of it, a style per character, rules run over it. For ordinary
@@ -37,12 +37,16 @@ use crate::lexer::{LexState, Lexer};
 /// bundle, a JSON dump, a CSV export -- it is the whole document, and the work
 /// lands on the frame that opens the tab: opening a 20 MB single-line file cost
 /// a `Vec<char>` of 20 M characters and coloured all of them, though the pane
-/// shows eighty at a time.
+/// shows eighty at a time. The brace folder reads the same line for its braces,
+/// so it stops at the same place: one ceiling, because it is one question --
+/// what a line nobody can read is worth.
 ///
 /// Sixty-four thousand characters is a screenful a thousand times over. Past it
-/// a line is coloured at its head and plain after, which is what the large-file
-/// ceiling already does to a whole document: the colour is a reading aid, and
-/// nobody reads a minified file by its colours.
+/// a line is left plain -- not coloured up to the ceiling -- for the reason
+/// [`lexable_line`] gives: the colour of half a line would invent the state the
+/// other half is read in. The large-file ceiling already does the same to a whole
+/// document: the colour is a reading aid, and nobody reads a minified file by its
+/// colours.
 pub(crate) const MAX_LINE_CHARS: usize = 64 * 1024;
 
 /// The text of one line to lex, or `None` when it is past [`MAX_LINE_CHARS`].
@@ -73,7 +77,11 @@ fn batch_end(doc: &Document, from: usize, total: usize) -> usize {
     let mut span = 0usize;
     while end < total && end - from < BATCH_LINES {
         let len = doc.line_len(end) + 1;
-        if end > from && span + len > BATCH_CHARS {
+        // A line past the ceiling is a batch of its own, which the walk steps over
+        // without reading: in a batch it would be the whole line in the slice, and
+        // skipping it *inside* a batch stops the walk on a state the next line
+        // claims but never earned -- the lines after it would stay plain.
+        if end > from && (span + len > BATCH_CHARS || len > MAX_LINE_CHARS) {
             break;
         }
         span += len;
@@ -115,16 +123,20 @@ impl Highlighter {
     /// Lexes the whole document.
     ///
     /// Used on load and after a language change, where no previous state can be
-    /// trusted.
+    /// trusted. The ceiling on one line's length holds here too, and this is the
+    /// pass where it matters most: a document that is one line had all of itself
+    /// lexed -- a `Vec<char>` of every character in the file and a style for each
+    /// -- on the frame that opened the tab.
     pub fn highlight_all(&mut self, doc: &mut Document) {
         let total = doc.len_lines();
         let mut state = LexState::Normal;
         for line in 0..total {
             doc.set_lex_state(line, state.to_u8());
-            let text = doc.line(line);
-            let (styles, next) = self.lexer.lex_line(&text, state);
-            doc.set_line_styles(line, &styles);
-            state = next;
+            if let Some(text) = lexable_line(doc, line) {
+                let (styles, next) = self.lexer.lex_line(&text, state);
+                doc.set_line_styles(line, &styles);
+                state = next;
+            }
         }
     }
 
@@ -186,6 +198,20 @@ impl Highlighter {
 
         while line < total {
             let end = batch_end(doc, line, total);
+            // A batch that is one line past the ceiling is not read at all -- the
+            // rule `lexable_line` applies line by line -- and it must not be
+            // sliced either: a document that is one line made this batch a copy of
+            // the whole document, five megabytes of it, on every keystroke. The
+            // line is marked with the state it entered in and the walk carries on:
+            // plain and honest, and the next line still reads as code.
+            if doc.line_len(line) > MAX_LINE_CHARS {
+                // Nothing is written: setting an empty style set would allocate
+                // the whole line's array to put nothing in it, which is the
+                // allocation this branch exists to avoid.
+                doc.set_lex_state(line, state.to_u8());
+                line += 1;
+                continue;
+            }
             let last = if end < total {
                 doc.line_to_char(end)
             } else {
@@ -283,6 +309,32 @@ mod tests {
         assert_eq!(styles_of(&d, 0)[0], style::DEFAULT, "the long line was coloured");
         assert_eq!(styles_of(&d, 0)[MAX_LINE_CHARS], style::DEFAULT);
         // The line after it is untouched by the skip: a keyword, not a string.
+        assert_eq!(styles_of(&d, 1)[0], style::KEYWORD, "{:?}", styles_of(&d, 1));
+    }
+
+    #[test]
+    fn the_whole_document_pass_honours_the_same_ceiling() {
+        // The pass a tab opening runs: a document that is one line had every
+        // character of it lexed here, which is the frame a minified file froze
+        // on. The line is left plain and the line after it still reads as code,
+        // so the skip did not invent a state.
+        let long = format!("\"{}\"", "x".repeat(MAX_LINE_CHARS + 10));
+        let mut d = doc(&format!("{long}\nfn after() {{}}\n"));
+        highlighter().highlight_all(&mut d);
+        assert_eq!(styles_of(&d, 0)[0], style::DEFAULT, "the long line was coloured");
+        assert_eq!(styles_of(&d, 1)[0], style::KEYWORD, "{:?}", styles_of(&d, 1));
+    }
+
+    #[test]
+    fn a_re_lex_steps_over_a_line_past_the_ceiling_without_copying_it() {
+        // The keystroke path: `highlight_from` reads a batch of the document as
+        // one slice, and a document that is one line made that slice the whole
+        // file. The line is stepped over -- not sliced, not lexed -- and the line
+        // below it still comes out as code.
+        let long = format!("\"{}\"", "x".repeat(MAX_LINE_CHARS + 10));
+        let mut d = doc(&format!("{long}\nfn after() {{}}\n"));
+        highlighter().highlight_from(&mut d, 0);
+        assert_eq!(styles_of(&d, 0)[0], style::DEFAULT, "the long line was coloured");
         assert_eq!(styles_of(&d, 1)[0], style::KEYWORD, "{:?}", styles_of(&d, 1));
     }
 

@@ -32,6 +32,7 @@
 use crate::document::{
     fold_number, Document, FoldLevel, FOLD_LEVEL_BASE, FOLD_LEVEL_HEADERFLAG, FOLD_LEVEL_WHITEFLAG,
 };
+use crate::highlighter::MAX_LINE_CHARS;
 use crate::lexer::style;
 use crate::udl::{is_word_char, FoldSide, FoldWords, Udl};
 
@@ -126,7 +127,15 @@ impl BraceFolder {
         let mut first_code: Option<char> = None;
         let mut blank = true;
 
-        for (i, ch) in doc.line_chars(line).enumerate() {
+        // Read as far as the ceiling and no further, which is the highlighter's
+        // rule for the same reason: the cost of a line is its length, and a file
+        // that is *one* line -- a minified bundle, a JSON dump -- made every
+        // keystroke scan the whole document here, because the edited line is the
+        // document. A brace past the ceiling is not counted, so a block opened
+        // there is not folded; nobody reads a line that long, and the fold it
+        // would have made is thousands of columns off the screen.
+        let readable = doc.line_chars(line).take(MAX_LINE_CHARS);
+        for (i, ch) in readable.enumerate() {
             if !ch.is_whitespace() {
                 blank = false;
             }
@@ -360,7 +369,10 @@ impl UdlFolder {
         in_comment: bool,
     ) -> Folded {
         let styles = doc.line_styles(line);
-        let chars: Vec<char> = doc.line_chars(line).collect();
+        // The same ceiling as the brace folder, and there it is a `Vec<char>` of
+        // the line rather than a walk over it: a five megabyte line was twenty
+        // megabytes of `char` per keystroke here.
+        let chars: Vec<char> = doc.line_chars(line).take(MAX_LINE_CHARS).collect();
         let blank = chars.iter().all(|ch| ch.is_whitespace());
         let mut depth = start_depth;
         let mut level = start_depth;
@@ -619,6 +631,19 @@ mod tests {
         assert!(is_fold_header(doc.fold_level(0)));
         assert!(!is_fold_header(doc.fold_level(1)));
         assert_eq!(doc.fold_end(0), 1);
+    }
+
+    #[test]
+    fn a_line_past_the_ceiling_is_not_scanned_for_braces() {
+        // The cost of a line is its length, and a file that is one line made
+        // every keystroke scan the whole document: the ceiling is where the walk
+        // stops. A `{` in the part nobody can read is not counted, so the line
+        // below it starts at the depth the long line started at.
+        let long = format!("const x = {}; {{", "x".repeat(MAX_LINE_CHARS));
+        let doc = folded(&format!("{long}\nbody();\n"));
+        assert_eq!(depth_of(doc.fold_level(0)), 0, "the head is still read");
+        assert!(!is_fold_header(doc.fold_level(0)), "the brace past the ceiling was counted");
+        assert_eq!(depth_of(doc.fold_level(1)), 0, "the line below starts where it began");
     }
 
     #[test]
