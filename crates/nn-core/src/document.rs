@@ -33,6 +33,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use ropey::{Rope, RopeBuilder};
 use unicode_linebreak::linebreaks;
 
+use crate::column::Column;
 use crate::encoding::Encoding;
 use crate::eol::EolMode;
 use crate::word::WordChars;
@@ -286,15 +287,15 @@ pub struct Document {
     /// opens with one slot per line rather than a byte per character -- it used
     /// to open with 200 MB of `STYLE_DEFAULT`, one allocation per line, to say
     /// nothing at all.
-    styles: Arc<Vec<Option<Arc<[Style]>>>>,
-    fold_levels: Vec<FoldLevel>,
-    markers: Vec<Marker>,
-    lex_states: Vec<u8>,
+    styles: Arc<Column<Option<Arc<[Style]>>>>,
+    fold_levels: Column<FoldLevel>,
+    markers: Column<Marker>,
+    lex_states: Column<u8>,
     /// Per line: the brace depth at the start of the line, so the folder can
     /// resume from an edit instead of from the top of the file.
-    fold_depths: Vec<u16>,
+    fold_depths: Column<u16>,
     /// Per line: is the block that starts here collapsed?
-    folded: Vec<bool>,
+    folded: Column<bool>,
     /// How many lines of `folded` are true.
     ///
     /// The row table is only needed when something is collapsed or wrapping is
@@ -345,14 +346,14 @@ pub struct Document {
     /// Per line: its length in characters, excluding the terminator. Kept here
     /// because wrapping needs every line's length and reaching into the rope for
     /// each one is a tree descent.
-    line_lens: Vec<u32>,
+    line_lens: Column<u32>,
     /// A number per line that moves when that line's text or styling does.
     ///
     /// For a cache that keeps a picture of the line rather than the line: a
     /// thumbnail's bands are redrawn when the line under them is a different
     /// line, and a line number and a length cannot tell a rewrite from a line
     /// that was always that long. Four bytes a line buys the answer.
-    ink: Vec<u32>,
+    ink: Column<u32>,
     /// Columns to wrap at, or 0 for no wrapping.
     ///
     /// The width is the pane's to decide -- it is how many columns the pane has
@@ -445,23 +446,22 @@ impl Document {
                 len as u32
             })
             .collect();
-        let styles: Vec<Option<Arc<[Style]>>> = vec![None; lines];
         Self {
             rope,
-            styles: Arc::new(styles),
-            ink: vec![0; lines],
-            fold_levels: vec![FOLD_LEVEL_BASE; lines],
-            markers: vec![0; lines],
-            lex_states: vec![0; lines],
-            fold_depths: vec![0; lines],
-            folded: vec![false; lines],
+            styles: Arc::new(Column::with_capacity(lines, None)),
+            ink: Column::with_capacity(lines, 0),
+            fold_levels: Column::with_capacity(lines, FOLD_LEVEL_BASE),
+            markers: Column::with_capacity(lines, 0),
+            lex_states: Column::with_capacity(lines, 0),
+            fold_depths: Column::with_capacity(lines, 0),
+            folded: Column::with_capacity(lines, false),
             collapsed: 0,
             hidden: Vec::new(),
             rows: Vec::new(),
             row_of: Vec::new(),
             row_count: Vec::new(),
             wrap_cache: std::collections::HashMap::default(),
-            line_lens,
+            line_lens: Column::from_vec(line_lens),
             wrap_cols: 0,
             wrap: None,
             rows_dirty: false,
@@ -937,19 +937,20 @@ impl Document {
     /// Replaces the entire contents, resetting all per-character state.
     pub fn set_text(&mut self, text: &str) {
         self.rope = Rope::from_str(text);
-        self.fold_levels = vec![FOLD_LEVEL_BASE; self.rope.len_lines()];
-        self.markers = vec![0; self.rope.len_lines()];
-        self.lex_states = vec![0; self.rope.len_lines()];
-        self.fold_depths = vec![0; self.rope.len_lines()];
-        self.folded = vec![false; self.rope.len_lines()];
+        let lines = self.rope.len_lines();
+        self.fold_levels = Column::with_capacity(lines, FOLD_LEVEL_BASE);
+        self.markers = Column::with_capacity(lines, 0);
+        self.lex_states = Column::with_capacity(lines, 0);
+        self.fold_depths = Column::with_capacity(lines, 0);
+        self.folded = Column::with_capacity(lines, false);
         self.collapsed = 0;
         self.hidden.clear();
         let line_lens: Vec<u32> = (0..self.rope.len_lines())
             .map(|line| self.line_range(line).len() as u32)
             .collect();
-        self.styles = Arc::new(vec![None; line_lens.len()]);
-        self.ink = vec![0; line_lens.len()];
-        self.line_lens = line_lens;
+        self.styles = Arc::new(Column::with_capacity(line_lens.len(), None));
+        self.ink = Column::with_capacity(line_lens.len(), 0);
+        self.line_lens = Column::from_vec(line_lens);
         self.wrap_cache.clear();
         self.rows_moved();
         self.touch();
@@ -1021,33 +1022,30 @@ impl Document {
         // opens it again if the line has stopped being a header, which is why
         // the flag can be carried before the folder has re-read the level.
         let carried_folded = self.folded.get(at).copied().unwrap_or(false);
-        self.fold_levels.splice(
-            at..at + remove,
-            std::iter::repeat_n(FOLD_LEVEL_BASE, insert),
-        );
-        self.markers
-            .splice(at..at + remove, std::iter::repeat_n(0, insert));
+        self.fold_levels
+            .splice_repeat(at, remove, FOLD_LEVEL_BASE, insert);
+        self.markers.splice_repeat(at, remove, 0, insert);
         if let Some(slot) = self.markers.get_mut(at) {
             *slot = carried_marker;
         }
-        self.lex_states
-            .splice(at..at + remove, std::iter::repeat_n(0, insert));
+        self.lex_states.splice_repeat(at, remove, 0, insert);
         // The flags in the range an edit replaces, counted before they go: one
         // line for a keystroke, so this is the count the collapsed flag needs
         // and nothing more.
         let dropped = self
             .folded
-            .get(at..at + remove)
-            .map_or(0, |flags| flags.iter().filter(|&&folded| folded).count());
-        self.folded
-            .splice(at..at + remove, std::iter::repeat_n(false, insert));
+            .iter()
+            .skip(at)
+            .take(remove)
+            .filter(|&&folded| folded)
+            .count();
+        self.folded.splice_repeat(at, remove, false, insert);
         if let Some(slot) = self.folded.get_mut(at) {
             *slot = carried_folded;
         }
         self.collapsed = (self.collapsed + usize::from(carried_folded)).saturating_sub(dropped);
         let carried_depth = self.fold_depths.get(at).copied().unwrap_or(0);
-        self.fold_depths
-            .splice(at..at + remove, std::iter::repeat_n(0, insert));
+        self.fold_depths.splice_repeat(at, remove, 0, insert);
         if let Some(slot) = self.fold_depths.get_mut(at) {
             *slot = carried_depth;
         }
@@ -1081,8 +1079,7 @@ impl Document {
         if let Some(slot) = self.lex_states.get_mut(at) {
             *slot = carried;
         }
-        self.line_lens
-            .splice(at..at + remove, std::iter::repeat_n(0, insert));
+        self.line_lens.splice_repeat(at, remove, 0, insert);
         self.forget_wrap_breaks(at, remove, insert);
         self.rows_dirty = true;
         // The rows of the lines this edit landed on, and no others: no fold is
@@ -1243,7 +1240,7 @@ impl Document {
         // The lines the edit replaced lose their old chunks; the fresh ones take
         // their place, and `splice` moves the rest of the index.
         let end = (start_line + old.len()).min(self.styles.len());
-        Arc::make_mut(&mut self.styles).splice(start_line..end, fresh);
+        Arc::make_mut(&mut self.styles).splice_range(start_line, end - start_line, fresh);
         debug_assert_eq!(self.styles.len(), self.rope.len_lines());
         for line in start_line..start_line + lines {
             self.ink_moved(line);
@@ -1436,9 +1433,13 @@ impl Document {
         }
     }
 
-    /// The fold level array, indexed by line.
-    pub fn fold_levels(&self) -> &[FoldLevel] {
-        &self.fold_levels
+    /// The fold level of every line, in order.
+    ///
+    /// A copy, because the levels live in blocks now: the caller that wants them
+    /// contiguous is a test comparing two documents, not the frame, which asks
+    /// for one line at a time.
+    pub fn fold_levels(&self) -> Vec<FoldLevel> {
+        self.fold_levels.to_vec()
     }
 
     /// The brace depth at the start of `line`.
@@ -1491,8 +1492,14 @@ impl Document {
     /// level, so a folder that is off by one cannot corrupt the document.
     pub fn set_fold_levels(&mut self, levels: &[FoldLevel]) {
         let n = self.fold_levels.len().min(levels.len());
-        if n > 0 && self.fold_levels[..n] != levels[..n] {
-            self.fold_levels[..n].copy_from_slice(&levels[..n]);
+        if n > 0 && !self.fold_levels.iter().take(n).eq(levels[..n].iter()) {
+            if n == self.fold_levels.len() {
+                self.fold_levels.copy_from_slice(levels);
+            } else {
+                for (line, &level) in levels[..n].iter().enumerate() {
+                    self.fold_levels[line] = level;
+                }
+            }
             // The same rule as the single setter: a fold whose header level is
             // gone is opened rather than left hidden behind a marker nothing can
             // open.
@@ -2107,9 +2114,12 @@ impl Document {
         }
     }
 
-    /// The marker array, indexed by line.
-    pub fn markers(&self) -> &[Marker] {
-        &self.markers
+    /// Every line's marker, in order.
+    ///
+    /// A copy: the markers live in blocks, and the caller that wants them all is
+    /// the session writer, which walks every line once.
+    pub fn markers(&self) -> Vec<Marker> {
+        self.markers.to_vec()
     }
 
     // ---- bookmarks -------------------------------------------------------

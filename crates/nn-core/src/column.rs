@@ -145,6 +145,8 @@ impl<T> Column<T> {
             }
         }
         self.len += 1;
+        #[cfg(test)]
+        self.check("push");
     }
 
     /// Empties the column, keeping the blocks for the next document.
@@ -162,6 +164,8 @@ impl<T> Column<T> {
         if len >= self.len {
             return;
         }
+        #[cfg(test)]
+        let _ = len;
         self.len = len;
         while let Some(last) = self.blocks.last() {
             if self.len >= self.starts[self.starts.len() - 1] + last.len() {
@@ -178,6 +182,8 @@ impl<T> Column<T> {
                 break;
             }
         }
+        #[cfg(test)]
+        self.check("truncate");
     }
 
     /// Grows the column to `len` cells, each made by `make`.
@@ -224,6 +230,8 @@ impl<T> Column<T> {
     where
         T: Clone,
     {
+        #[cfg(test)]
+        self.check("splice_range on entry");
         let at = at.min(self.len);
         let remove = remove.min(self.len - at);
         // The common case of an edit inside a line: nothing shifts, the cells are
@@ -242,36 +250,53 @@ impl<T> Column<T> {
         if !items.is_empty() {
             self.insert_items(at, items);
         }
+        #[cfg(test)]
+        self.check("splice_range");
     }
 
     /// Takes `remove` cells out at `at`, moving no cell outside the blocks the
     /// range touches.
     fn remove_range(&mut self, at: usize, remove: usize) {
         let at = at.min(self.len);
-        let mut left = remove.min(self.len - at);
-        if left == 0 {
+        let remove = remove.min(self.len - at);
+        if remove == 0 {
             return;
         }
-        let index = at;
-        while left > 0 {
-            let (block, offset) = self.locate(index);
+        // The block is found before anything moves: the index is about to be
+        // stale by one block's worth of cells, and asking it again mid-removal is
+        // how a wrong offset gets a slice of the wrong length.
+        let (block, mut offset) = self.locate(at);
+        let anchor = self.starts[block];
+        let mut left = remove;
+        let mut block = block;
+        while left > 0 && block < self.blocks.len() {
+            offset = offset.min(self.blocks[block].len());
             let take = left.min(self.blocks[block].len() - offset);
+            if take == 0 {
+                debug_assert!(false, "a removal that cannot reach its own cells");
+                break;
+            }
             self.blocks[block].drain(offset..offset + take);
             left -= take;
             if self.blocks[block].is_empty() {
                 self.blocks.remove(block);
                 self.starts.remove(block);
+                offset = 0;
+            } else if offset >= self.blocks[block].len() {
+                // The drain took the block's tail, so the rest of the range
+                // starts in the block after it.
+                block += 1;
+                offset = 0;
             }
         }
-        self.len -= remove.min(self.len - at);
-        self.reindex_from(if self.blocks.is_empty() {
-            0
-        } else {
-            self.locate(at.min(self.len.saturating_sub(1))).0
-        });
-        if !self.blocks.is_empty() {
-            self.rebalance(at.min(self.blocks.len() - 1));
+        self.len -= remove;
+        if self.blocks.is_empty() {
+            self.starts.clear();
+            return;
         }
+        let block = block.min(self.blocks.len() - 1);
+        self.reindex_from(block, anchor);
+        self.rebalance(block);
     }
 
     /// Puts `items` in at `at`, in blocks of their own.
@@ -289,7 +314,6 @@ impl<T> Column<T> {
                 self.len += chunk.len();
                 self.blocks.push(chunk);
             }
-            self.reindex_from(0);
             return;
         }
         let (block, offset) = if at >= self.len {
@@ -298,64 +322,84 @@ impl<T> Column<T> {
         } else {
             self.locate(at)
         };
-        if offset == 0 && block < self.blocks.len() {
-            // At a block boundary: the cells go in as blocks of their own.
+        let anchor = self.starts[block];
+        if offset == 0 {
+            // At a block boundary: the cells go in as blocks of their own, and
+            // nothing already there moves.
             let mut fresh: Vec<Vec<T>> = Vec::new();
-            if items.len() <= BLOCK {
-                fresh.push(items);
-            } else {
-                let mut rest = items.len();
-                while rest > 0 {
-                    let take = rest.min(BLOCK);
-                    rest -= take;
-                    fresh.push(items.drain(..take).collect());
-                }
-            }
-            let count = fresh.len();
-            for (offset, cells) in fresh.into_iter().enumerate() {
-                self.starts.insert(block + offset, 0);
-                self.blocks.insert(block + offset, cells);
-            }
-            self.len += inserted;
-            self.reindex_from(block);
-            self.rebalance(block.min(count.saturating_sub(1)));
-            return;
-        }
-        // Inside a block: split it where the cells go, and leave the tail as the
-        // block after them.
-        let tail = self.blocks[block].split_off(offset);
-        if items.len() <= BLOCK {
-            self.blocks[block].extend(items);
-        } else {
             let mut rest = items.len();
             while rest > 0 {
                 let take = rest.min(BLOCK);
                 rest -= take;
-                self.blocks.push(items.drain(..take).collect());
-                self.starts.push(0);
+                fresh.push(items.drain(..take).collect());
             }
+            for (step, cells) in fresh.into_iter().enumerate() {
+                self.starts.insert(block + step, anchor);
+                self.blocks.insert(block + step, cells);
+            }
+            self.len += inserted;
+            self.reindex_from(block, anchor);
+            self.rebalance(block);
+            return;
+        }
+        // Inside a block: the head keeps the cells before the edit, the new ones
+        // become blocks of their own right after it, and the tail follows them.
+        // In that order: a block appended anywhere else would put the edit's
+        // cells after the lines that used to follow them.
+        let tail = self.blocks[block].split_off(offset);
+        let mut next = block + 1;
+        let mut rest = items.len();
+        while rest > 0 {
+            let take = rest.min(BLOCK);
+            rest -= take;
+            self.blocks.insert(next, items.drain(..take).collect());
+            self.starts.insert(next, 0);
+            next += 1;
         }
         if !tail.is_empty() {
-            self.blocks.insert(block + 1, tail);
-            self.starts.insert(block + 1, 0);
+            self.blocks.insert(next, tail);
+            self.starts.insert(next, 0);
         }
         self.len += inserted;
-        self.reindex_from(block);
+        self.reindex_from(block, anchor);
         self.rebalance(block);
     }
 
-    /// Rewrites the starts of every block from `block` on.
-    fn reindex_from(&mut self, block: usize) {
+    /// Fails the test if the index and the blocks disagree.
+    ///
+    /// The blocks and the cumulative starts are two spellings of one answer, and
+    /// a stale start is the shape of mistake that turns into a wrong cell read
+    /// rather than a panic: checked after every splice so a test says which edit
+    /// broke it, in the module that broke it.
+    #[cfg(test)]
+    fn check(&self, from: &str) {
+        assert_eq!(self.blocks.len(), self.starts.len(), "{from}: a block with no start");
+        let mut start = 0;
+        for (block, cells) in self.blocks.iter().enumerate() {
+            assert_eq!(self.starts[block], start, "{from}: block {block} start");
+            assert!(!cells.is_empty(), "{from}: block {block} is empty");
+            start += cells.len();
+        }
+        assert_eq!(
+            start, self.len,
+            "{from}: the blocks hold {start} cells and the length says {}",
+            self.len
+        );
+    }
+
+    /// Rewrites the starts of every block from `block` on, the first of them
+    /// starting at `start`.
+    ///
+    /// `start` is handed in rather than read from `starts[block]`: an insertion
+    /// has just put a placeholder there, and anchoring on the placeholder is how
+    /// the index came out one block's length short.
+    fn reindex_from(&mut self, block: usize, start: usize) {
         if self.blocks.is_empty() {
             self.starts.clear();
             return;
         }
         let block = block.min(self.blocks.len() - 1);
-        let mut start = if block == 0 {
-            0
-        } else {
-            self.starts[block]
-        };
+        let mut start = if block == 0 { 0 } else { start };
         // The start of the first one is where the block before ended, which the
         // caller has already made true; everything after is a running total.
         for index in block..self.blocks.len() {
@@ -376,16 +420,21 @@ impl<T> Column<T> {
         // Split while the block is too big: the first half stays, the second
         // goes after it.
         while self.blocks[block].len() > MAX_BLOCK {
+            let start = if block == 0 { 0 } else { self.starts[block] };
             let half = self.blocks[block].len() / 2;
             let tail = self.blocks[block].split_off(half);
             self.blocks.insert(block + 1, tail);
             self.starts.insert(block + 1, 0);
-            self.reindex_from(block);
+            self.reindex_from(block, start);
             block += 1;
         }
         // Then merge a block that has got too small into the one before it, or
         // the one after it when it is the first.
-        if self.blocks.len() > 1 && self.blocks[block].len() < MIN_BLOCK {
+        // The last block is short by nature -- it is the ragged end of the
+        // document -- so it is left alone: merging it into its neighbour and
+        // splitting it again on the next keystroke is the one shape of edit that
+        // would rewrite the whole index each time.
+        if self.blocks.len() > 1 && block + 1 < self.blocks.len() && self.blocks[block].len() < MIN_BLOCK {
             let neighbour = if block > 0 { block - 1 } else { block + 1 };
             let (keep, gone) = if block > 0 {
                 (neighbour, block)
@@ -401,7 +450,7 @@ impl<T> Column<T> {
                 self.blocks.insert(keep + 1, tail);
                 self.starts.insert(keep + 1, 0);
             }
-            self.reindex_from(0);
+            self.reindex_from(0, 0);
         }
     }
 
@@ -442,6 +491,13 @@ impl<T: Clone> Column<T> {
         out
     }
 
+    /// A column holding exactly `cells`.
+    pub fn from_vec(cells: Vec<T>) -> Column<T> {
+        let mut column = Column::new();
+        column.copy_from_slice(&cells);
+        column
+    }
+
     /// Replaces the cells with `cells`, which becomes the whole column.
     pub fn copy_from_slice(&mut self, cells: &[T]) {
         self.clear();
@@ -450,6 +506,24 @@ impl<T: Clone> Column<T> {
             self.blocks.push(chunk.to_vec());
             self.len += chunk.len();
         }
+    }
+}
+
+impl<'a, T> IntoIterator for &'a Column<T> {
+    type Item = &'a T;
+    type IntoIter = std::iter::Flatten<std::slice::Iter<'a, Vec<T>>>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.blocks.iter().flatten()
+    }
+}
+
+impl<'a, T> IntoIterator for &'a mut Column<T> {
+    type Item = &'a mut T;
+    type IntoIter = std::iter::Flatten<std::slice::IterMut<'a, Vec<T>>>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.blocks.iter_mut().flatten()
     }
 }
 
@@ -522,6 +596,20 @@ mod tests {
             }
         }
         assert_eq!(column.to_vec(), model);
+    }
+
+    #[test]
+    fn the_cells_a_splice_puts_in_sit_where_the_old_ones_were() {
+        // The one shape of mistake a summary of lengths cannot see: the new cells
+        // stored after the lines that used to follow them.
+        let mut column: Column<u32> = Column::from_vec((0..3000).collect());
+        column.splice_repeat(1000, 1, 7, 3);
+        let cells = column.to_vec();
+        assert_eq!(cells.len(), 3002);
+        assert_eq!(&cells[998..1003], &[998, 999, 7, 7, 7]);
+        assert_eq!(cells[1003], 1001);
+        assert_eq!(cells[0], 0);
+        assert_eq!(cells[3001], 2999);
     }
 
     #[test]
