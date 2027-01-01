@@ -176,25 +176,14 @@ impl BraceFolder {
         // An ASCII line is read as bytes: the characters of a line that arrived
         // as a `&str` are its bytes, and the decode back to `char` was most of
         // what a line cost this walk.
-        if text.is_ascii() {
-            for (i, &byte) in text.as_bytes().iter().take(MAX_LINE_CHARS).enumerate() {
-                if !byte.is_ascii_whitespace() {
-                    blank = false;
-                }
-                let style = styles.get(i).copied().unwrap_or(style::DEFAULT);
-                if style == style::STRING || style == style::COMMENT {
-                    continue;
-                }
-                if first_code.is_none() && !byte.is_ascii_whitespace() {
-                    first_code = Some(char::from(byte));
-                }
-                match byte {
-                    b'{' => depth = depth.saturating_add(1),
-                    b'}' => depth = depth.saturating_sub(1),
-                    _ => {}
-                }
-            }
-        } else {
+        //
+        // The styles come along with the bytes when the two are the same length,
+        // which is the state of a line the highlighter has just written: zipped,
+        // neither slice is bounds-checked per character, and that check was a
+        // third of what the walk cost. A line whose styling is shorter than it --
+        // an edit the highlighter has not reached yet -- keeps the indexing,
+        // because the characters past the styles still count towards `blank`.
+        if !text.is_ascii() {
             for (i, ch) in text.chars().take(MAX_LINE_CHARS).enumerate() {
                 if !ch.is_whitespace() {
                     blank = false;
@@ -209,6 +198,41 @@ impl BraceFolder {
                 match ch {
                     '{' => depth = depth.saturating_add(1),
                     '}' => depth = depth.saturating_sub(1),
+                    _ => {}
+                }
+            }
+        } else if styles.len() >= text.len() {
+            for (&byte, &style) in text.as_bytes().iter().take(MAX_LINE_CHARS).zip(styles) {
+                if !byte.is_ascii_whitespace() {
+                    blank = false;
+                }
+                if style == style::STRING || style == style::COMMENT {
+                    continue;
+                }
+                if first_code.is_none() && !byte.is_ascii_whitespace() {
+                    first_code = Some(char::from(byte));
+                }
+                match byte {
+                    b'{' => depth = depth.saturating_add(1),
+                    b'}' => depth = depth.saturating_sub(1),
+                    _ => {}
+                }
+            }
+        } else {
+            for (i, &byte) in text.as_bytes().iter().take(MAX_LINE_CHARS).enumerate() {
+                if !byte.is_ascii_whitespace() {
+                    blank = false;
+                }
+                let style = styles.get(i).copied().unwrap_or(style::DEFAULT);
+                if style == style::STRING || style == style::COMMENT {
+                    continue;
+                }
+                if first_code.is_none() && !byte.is_ascii_whitespace() {
+                    first_code = Some(char::from(byte));
+                }
+                match byte {
+                    b'{' => depth = depth.saturating_add(1),
+                    b'}' => depth = depth.saturating_sub(1),
                     _ => {}
                 }
             }
