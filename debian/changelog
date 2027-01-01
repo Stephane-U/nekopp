@@ -1,3 +1,24 @@
+npp (0.17.3-1) unstable; urgency=medium
+
+  * The style index is born with the first style anything writes and absent until
+    then, so a document nothing has coloured keeps none at all, and it holds runs
+    of consecutive lines rather than a slot a line: a coloured page costs the page
+    and not the six and a half million lines beside it. Writing one style to a
+    6.8 million line document went from 104 MB of resident memory to none.
+  * On a 200 MB file of 6 815 511 lines the window settles at 504 MB instead of
+    605, and at 503 for a plain file of the same length; the terminal settles at
+    346 MB instead of 450. The two files cost the same now, which is the point:
+    what the index holds is the page that is coloured.
+  * The keystroke did not get slower for it. In the terminal a letter on the
+    200 MB C file takes 0.37 ms from the key to the last byte (was 0.62) and
+    Enter 0.88-1.11 ms (was 1.58); the engine's bench on a document with no styles
+    is unchanged, Enter at the top in 0.74 ms and a letter in 4-24 us.
+  * The store keeps its own model test: ten thousand random edits compared against
+    a `Vec` of a slot a line, with the invariant -- runs sorted, disjoint, none
+    holding only `None`s -- checked in any build with debug assertions.
+
+ -- Stéphane Urdy <fafanito76@gmail.com>  Fri, 01 Jan 2027 12:45:00 +0100
+
 npp (0.17.2-1) unstable; urgency=medium
 
   * The document's per-line state -- seven arrays and a style index, an entry a
