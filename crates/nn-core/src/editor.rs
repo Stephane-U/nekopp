@@ -1373,12 +1373,21 @@ impl Editor {
             return Vec::new();
         }
         let text = self.doc.text();
+        // An ASCII document's byte offsets are its character offsets, and
+        // `byte_to_char` asks the rope once per match: a hundred thousand matches
+        // of a common needle walked the rope two hundred thousand times to answer
+        // what the offset already said.
+        let ascii = text.is_ascii();
         let mut out = Vec::new();
         let mut from = 0;
         while let Some(rel) = text[from..].find(needle) {
             let start = from + rel;
             let end = start + needle.len();
-            out.push(self.doc.byte_to_char(start)..self.doc.byte_to_char(end));
+            out.push(if ascii {
+                start..end
+            } else {
+                self.doc.byte_to_char(start)..self.doc.byte_to_char(end)
+            });
             if out.len() >= limit {
                 break;
             }
@@ -1465,12 +1474,17 @@ impl Editor {
         // such character in it sliced a multi-byte character in half. The
         // matcher answers in the original's bytes now; see
         // `search::literal_matches_any`.
+        let ascii = text.is_ascii();
         let mut out = Vec::new();
         for (start, end) in crate::search::literal_matches_any(&text, needle, match_case) {
             if whole_word && !crate::search::is_whole_word(&text, start, end, &self.words) {
                 continue;
             }
-            out.push(self.doc.byte_to_char(start)..self.doc.byte_to_char(end));
+            out.push(if ascii {
+                start..end
+            } else {
+                self.doc.byte_to_char(start)..self.doc.byte_to_char(end)
+            });
             if out.len() >= limit {
                 break;
             }

@@ -928,7 +928,11 @@ impl Find {
             .map(|search| search.words(self.words.clone()))
         {
             Ok(search) => {
-                self.hits = search.find_all(&editor.doc);
+                // Asked for what the bar can show, not for the whole file: `alpha`
+                // in a five megabyte document matches 106 142 times, and the ranges
+                // for the hundred thousand the bar throws away were the larger half
+                // of a keystroke typed in it.
+                self.hits = search.find_all_capped(&editor.doc, MAX_HITS);
                 // A new count is a new search, which is what the purge chip is
                 // waiting for.
                 self.fresh = true;
